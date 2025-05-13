@@ -1,11 +1,11 @@
 import React from 'react';
-import FullCalendar from '@fullcalendar/react';
+import FullCalendar from '@fullcalendar/react'; // Asegúrate de que esta importación esté bien para tu estructura de proyecto
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import esLocale from '@fullcalendar/core/locales/es';
-import { FullCalendarEvent } from '../types/calendar.types';
-import { CircleDot, Edit2, Trash2, Users } from 'lucide-react';
+import { FullCalendarEvent } from '../types/calendar.types'; // Ajusta la ruta si es necesario
+import { CircleDot, Edit2, Trash2, Users, Calendar as CalendarIcon } from 'lucide-react';
 import { Star, SmileyWink, SmileyMeh, SmileySad } from 'phosphor-react';
 
 // Definir la interfaz para moodHistory
@@ -25,7 +25,7 @@ const moodIcons = {
 interface FullCalendarWrapperProps {
   events: FullCalendarEvent[];
   moodHistory: MoodHistoryEntry[];
-  isMobile: boolean;
+  isMobile: boolean; // Esta prop se usa para el estado inicial de isMobile
   currentCalendarView: string;
   setCurrentCalendarView: (view: string) => void;
   handleDateClick: (arg: any) => void;
@@ -37,7 +37,7 @@ interface FullCalendarWrapperProps {
 const FullCalendarWrapper: React.FC<FullCalendarWrapperProps> = ({
   events,
   moodHistory,
-  isMobile,
+  isMobile: initialIsMobile, // Usamos la prop para el estado inicial
   currentCalendarView,
   setCurrentCalendarView,
   handleDateClick,
@@ -45,33 +45,83 @@ const FullCalendarWrapper: React.FC<FullCalendarWrapperProps> = ({
   handleEditEvent,
   handleDeleteEvent,
 }) => {
-  // Procesar moodHistory para obtener el último estado de ánimo por día
+  const [isMobile, setIsMobile] = React.useState(initialIsMobile);
+
+  React.useEffect(() => {
+    // Función para manejar el cambio de tamaño de la ventana
+    const handleResize = () => {
+      const newIsMobile = window.innerWidth <= 767;
+      // Solo actualiza el estado si el valor realmente cambia
+      // React ya optimiza esto, pero es buena práctica ser explícito si se desea
+      if (newIsMobile !== isMobile) {
+        setIsMobile(newIsMobile);
+      }
+    };
+
+    // Añadir el listener cuando el componente se monta
+    window.addEventListener('resize', handleResize);
+    // Llamar a handleResize una vez al montar para establecer el estado inicial correctamente
+    handleResize();
+
+    // Limpiar el listener cuando el componente se desmonta
+    return () => window.removeEventListener('resize', handleResize);
+  }, [isMobile]); // Se vuelve a ejecutar si isMobile cambia, asegurando que la comparación newIsMobile !== isMobile use el valor actualizado.
+                   // Alternativamente, con dependencias vacías [], handleResize cerraría sobre el valor inicial de isMobile,
+                   // pero setIsMobile(fn) puede manejar eso. Sin embargo, [isMobile] es más claro aquí para la lógica interna de handleResize.
+
+
   const getLatestMoodByDate = (dateStr: string) => {
     const moodsForDate = moodHistory.filter((entry) => entry.date.startsWith(dateStr));
     if (moodsForDate.length === 0) return null;
-    const latestMood = moodsForDate.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
-    return latestMood;
+    return moodsForDate.sort((a, b) =>
+      new Date(b.date).getTime() - new Date(a.date).getTime()
+    )[0];
+  };
+
+  const dayCellContent = (arg: any) => {
+    const dateStr = arg.date.toISOString().split('T')[0];
+    const latestMood = getLatestMoodByDate(dateStr);
+    const moodConfig = latestMood ? moodIcons[latestMood.mood as keyof typeof moodIcons] : null;
+    const isToday = arg.date.toISOString().split('T')[0] === new Date().toISOString().split('T')[0];
+    const day = arg.date.getDate();
+
+    return (
+      <div className="relative flex flex-col h-full justify-between p-0.5">
+        <div className={`fc-daygrid-day-number text-sm font-medium rounded-full w-8 h-8 flex items-center justify-center ${
+          isToday ? 'bg-primary text-white' : 'bg-transparent text-gray-700' // Asume que 'bg-primary' está definido en tus estilos globales o Tailwind config
+        }`}>
+          {day}
+        </div>
+        {moodConfig && latestMood && (
+          <div className="relative group self-start mt-1">
+            <div className={`flex items-center justify-center w-6 h-6 rounded-full ${moodConfig.bgColor} shadow-sm border border-white/50 transform transition-transform group-hover:scale-110`}>
+              <moodConfig.icon size={16} className={`${moodConfig.color} transform transition-transform`} weight="fill" />
+            </div>
+            <div className="absolute bottom-full mb-1 left-0 hidden group-hover:block bg-gray-800 text-white text-xs rounded py-1 px-2 shadow-lg whitespace-nowrap z-20">
+              {latestMood.mood}
+            </div>
+          </div>
+        )}
+      </div>
+    );
   };
 
   const eventContent = (eventInfo: any) => {
     const { event } = eventInfo;
     const type = event.extendedProps?.type || 'default';
+
+    const el = eventInfo.el as HTMLElement;
+    if (el) {
+      el.setAttribute('data-type', type);
+    }
+
     const iconMap = {
       therapy: <Users size={14} className="mr-1 flex-shrink-0" />,
-      personal: (
-        <svg className="w-4 h-4 mr-1 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-          />
-        </svg>
-      ),
+      personal: <CalendarIcon size={14} className="mr-1 flex-shrink-0" />,
       default: <CircleDot size={14} className="mr-1 flex-shrink-0" />,
     };
 
-    const showActions = !isMobile;
+    const showActions = !isMobile; // Las acciones se muestran/ocultan según el estado isMobile
     const isTherapyEvent = type === 'therapy';
 
     return (
@@ -110,71 +160,82 @@ const FullCalendarWrapper: React.FC<FullCalendarWrapperProps> = ({
     );
   };
 
-  const dayCellContent = (arg: any) => {
-    const dateStr = arg.date.toISOString().split('T')[0];
-    const latestMood = getLatestMoodByDate(dateStr);
-    const moodConfig = latestMood ? moodIcons[latestMood.mood as keyof typeof moodIcons] : null;
-
-    return (
-      <div className="relative flex flex-col h-full justify-between p-0.5">
-        <div className="fc-daygrid-day-number text-gray-700 font-medium self-start flex-shrink-0">
-          {arg.dayNumberText}
-        </div>
-        {moodConfig && latestMood && (
-          <div className="relative group self-start mt-auto mb-0.5">
-            <div
-              className={`flex items-center justify-center w-6 h-6 rounded-full ${moodConfig.bgColor} shadow-sm border border-white/50 transform transition-transform group-hover:scale-110`}
-            >
-              <moodConfig.icon size={16} className={`${moodConfig.color} transform transition-transform`} weight="fill" />
-            </div>
-            <div className="absolute bottom-full mb-1 left-0 hidden group-hover:block bg-gray-800 text-white text-xs rounded py-1 px-2 shadow-lg whitespace-nowrap z-20">
-              {latestMood.mood}
-            </div>
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  const calendarOptions: any = {
+  // Las opciones del calendario se recalculan si 'isMobile' cambia,
+  // lo cual es necesario para que el 'key' funcione correctamente
+  // al forzar un re-montado con las nuevas opciones.
+  const calendarOptions = React.useMemo(() => ({
     plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin],
     locale: esLocale,
-    initialView: isMobile ? 'dayGridMonth' : 'dayGridMonth',
+    initialView: isMobile ? 'dayGridWeek' : 'dayGridMonth',
     headerToolbar: isMobile
-      ? { start: 'title', center: '', end: 'prev,next' }
-      : { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek' },
-    footerToolbar: isMobile
-      ? { center: 'dayGridMonth,timeGridDay' }
-      : undefined,
-    height: isMobile ? '55vh' : 'auto',
-    aspectRatio: isMobile ? 0.7 : 1.35,
-    buttonText: { today: 'Hoy', month: 'Mes', week: 'Semana', day: 'Día', list: 'Lista' },
-    events: events,
+      ? {
+          left: 'prev',
+          center: 'title',
+          right: 'next'
+        }
+      : {
+          left: 'prev,next today',
+          center: 'title',
+          right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek'
+        },
+    height: 'auto', // FullCalendar ajustará su altura al contenido
+    contentHeight: isMobile ? 'auto' : undefined, // Para móviles, puede que 'auto' sea mejor o un valor fijo. Desktop 'undefined' usa aspectRatio.
+    aspectRatio: isMobile ? 0.8 : 1.35, // Ajusta según sea necesario para diferentes vistas/tamaños
+    buttonText: {
+      today: 'Hoy',
+      month: 'Mes',
+      week: 'Semana',
+      day: 'Día',
+      list: 'Lista'
+    },
+    events,
     dateClick: handleDateClick,
     eventClick: handleEventClick,
-    eventContent: eventContent,
-    dayCellContent: dayCellContent,
+    eventContent,
+    dayCellContent,
     selectable: true,
     eventDisplay: 'block',
-    eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
-    slotLabelFormat: { hour: 'numeric', minute: '2-digit', hour12: false },
-    dayMaxEvents: true,
+    eventTimeFormat: {
+      hour: '2-digit' as const,
+      minute: '2-digit' as const,
+      hour12: false
+    },
+    slotLabelFormat: {
+      hour: 'numeric' as const,
+      minute: '2-digit' as const,
+      hour12: false
+    },
+    dayHeaderFormat: {
+      weekday: 'narrow' as const
+    },
+    titleFormat: {
+      year: 'numeric' as const,
+      month: 'long' as const
+    },
+    dayMaxEvents: true, // o un número si prefieres
     moreLinkContent: (args: any) => `+${args.num}`,
     slotMinTime: '07:00:00',
     slotMaxTime: '21:00:00',
     slotDuration: '00:30:00',
     navLinks: true,
     weekNumbers: false,
-    editable: false,
+    editable: false, // Asumo que la edición se maneja a través de tus propios modales/funciones
     nowIndicator: true,
     viewDidMount: (viewInfo: any) => {
       setCurrentCalendarView(viewInfo.view.type);
     },
-  };
+  }), [isMobile, events, handleDateClick, handleEventClick, setCurrentCalendarView, eventContent, dayCellContent]); // Asegúrate de que todas las dependencias de calendarOptions estén listadas
 
   return (
     <div className="bg-white/70 backdrop-blur-lg rounded-xl shadow-lg p-2 sm:p-4 md:p-6 border border-white/20 custom-calendar-style relative z-0">
-      <FullCalendar {...calendarOptions} />
+      <FullCalendar
+        // LA CLAVE DEL CAMBIO:
+        // Cuando 'isMobile' cambia, esta 'key' también cambiará.
+        // React desmontará el componente FullCalendar anterior y montará uno nuevo,
+        // forzando una reinicialización completa con las nuevas 'calendarOptions'.
+        key={isMobile ? 'mobile' : 'desktop'}
+        {...calendarOptions}
+      />
     </div>
   );
 };
