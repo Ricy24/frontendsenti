@@ -1,0 +1,166 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-background text-text-primary;
+    margin: 0;
+    min-height: 100vh;
+    width: 100%;
+  }
+}
+
+@layer components {
+  .gradient-text {
+    @apply bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent;
+  }
+
+  .gradient-border {
+    @apply border border-transparent bg-gradient-to-r from-primary to-secondary;
+  }
+
+  .gradient-bg {
+    @apply bg-gradient-to-r from-primary to-secondary text-white hover:opacity-90 transition-opacity;
+  }
+
+  .card {
+    @apply bg-white border border-border-light shadow-sm hover:shadow-md transition-shadow duration-300;
+  }
+
+  .section {
+    @apply py-12 sm:py-16 lg:py-20 bg-background-light;
+  }
+
+  .section-title {
+    @apply text-3xl sm:text-4xl font-bold text-center mb-12 text-text-primary;
+  }
+
+  .text-muted {
+    @apply text-text-secondary;
+  }
+
+  .app-container {
+    @apply min-h-screen bg-background-light;
+  }
+}
+
+/* Estilos base */
+:root {
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  @apply text-primary hover:text-primary-dark font-medium no-underline;
+}
+
+button {
+  @apply rounded-lg border border-transparent px-4 py-2 font-medium
+         cursor-pointer transition-colors duration-200;
+}
+
+button:focus,
+button:focus-visible {
+  @apply outline-none ring-2 ring-primary ring-offset-2;
+}
+
+/* Swiper styles */
+.swiper-slide {
+  transition: transform 0.3s;
+}
+
+.swiper-slide-active {
+  transform: scale(1.05);
+}
+
+.swiper-slide:not(.swiper-slide-active) {
+  opacity: 0.7;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-20px); }
+}
+
+@keyframes float-delayed {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-15px); }
+}
+
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-25px); }
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: float-delayed 8s ease-in-out infinite;
+}
+
+.animate-float-slow {
+  animation: float-slow 10s ease-in-out infinite;
+}
+
+/* === ESTILOS PARA react-phone-input-2 === */
+/* (Añadidos aquí al final) */
+
+/* Intento de mejorar el botón del dropdown de banderas */
+.react-tel-input .flag-dropdown {
+  border-radius: 0.75rem 0 0 0.75rem !important; /* Redondear esquina izquierda */
+  border: 1px solid #e5e7eb !important; /* Borde gris claro de Tailwind */
+  border-right: none !important; /* Quitar borde derecho */
+  background-color: #f9fafb !important; /* Gris 50 de Tailwind */
+  transition: background-color 0.2s ease-in-out;
+}
+.react-tel-input .flag-dropdown:hover {
+  background-color: #f3f4f6 !important; /* Gris 100 de Tailwind */
+}
+
+/* Estilo para la bandera seleccionada dentro del botón */
+.react-tel-input .selected-flag {
+  /* Ajusta el padding si el botón se ve mal con los estilos de inputClass/buttonClass */
+   padding-left: 12px !important;
+   padding-right: 8px !important;
+}
+/* .react-tel-input .selected-flag .flag { */
+   /* transform: scale(1.1); */ /* Descomenta si quieres probar a escalar */
+/* } */
+
+/* Estilo del input de teléfono para que encaje con el botón de bandera */
+/* NOTA: La clase inputClass en el componente Auth.tsx ya debería manejar esto con !pl-[50px] o similar */
+/* .react-tel-input input[type="tel"] {
+  border-radius: 0 0.75rem 0.75rem 0 !important;
+  padding-left: 58px !important;
+} */
+
+/* Estilo del contenedor del dropdown (lista de países) */
+.react-tel-input .country-list {
+  border-radius: 0.5rem !important; /* rounded-md */
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1) !important; /* shadow-md */
+  border: 1px solid #e5e7eb !important; /* border-gray-200 */
+  max-height: 250px; /* Ajusta la altura máxima */
+}
+.react-tel-input .country-list .country:hover {
+  background-color: #eff6ff !important; /* blue-50 */
+}
+.react-tel-input .country-list .country.highlight {
+  background-color: #dbeafe !important; /* blue-100 */
+}
+
+/* Opcional: Ocultar el código de país en el botón (ej: +52) */
+/*
+.react-tel-input .selected-flag .dial-code {
+  display: none;
+}
+*/
+
+

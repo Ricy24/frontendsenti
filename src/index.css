@@ -1,0 +1,163 @@
+/* frontend/src/index.css */
+
+/* 1. DEFINE TUS VARIABLES CSS GLOBALES AQUÍ PRIMERO */
+/*    ¡¡¡AJUSTA ESTOS VALORES HSL A TUS COLORES!!! */
+:root {
+  /* Ejemplo de Paleta Clara - AJUSTA ESTOS VALORES */
+  --background: 0 0% 100%;         /* Blanco */
+  --background-light: 240 20% 98%; /* Gris muy claro, casi blanco */
+  --text-primary: 240 10% 3.9%;    /* Negro/Gris muy oscuro */
+  --text-secondary: 240 4% 46.1%;  /* Gris medio para texto secundario */
+  --primary: 259 95% 69%;        /* Ejemplo: Violeta (Senti usa algo así) */
+  --primary-dark: 259 90% 60%;   /* Violeta más oscuro para hovers */
+  --secondary: 320 80% 70%;      /* Ejemplo: Rosa/Magenta */
+  --border-light: 240 6% 90%;     /* Un borde gris claro */
+  /* --accent: 190 80% 55%; */      /* Ejemplo: Un color de acento (cian/azul claro) */
+
+
+  /* Propiedades base de fuente y renderizado */
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Ejemplo de Paleta Oscura - AJUSTA ESTOS VALORES */
+.dark {
+  --background: 240 10% 3.9%;    /* Fondo oscuro */
+  --background-light: 240 5% 10%; /* Fondo ligeramente más claro para elementos */
+  --text-primary: 0 0% 98%;        /* Texto claro */
+  --text-secondary: 240 5% 65%;  /* Texto secundario claro */
+  --primary: 259 85% 75%;        /* Violeta más claro para tema oscuro */
+  --primary-dark: 259 80% 65%;   /* Violeta para hover en tema oscuro */
+  --secondary: 320 80% 78%;      /* Rosa/Magenta más claro para tema oscuro */
+  --border-light: 240 4% 15%;     /* Borde oscuro */
+  /* --accent: 190 80% 65%; */      /* Acento más claro para tema oscuro */
+}
+
+/* 2. LUEGO LAS DIRECTIVAS DE TAILWIND */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 3. LUEGO TUS CAPAS PERSONALIZADAS Y OTROS ESTILOS */
+@layer base {
+  body {
+    @apply bg-background text-text-primary;
+    margin: 0;
+    min-height: 100vh;
+    width: 100%;
+  }
+}
+
+@layer components {
+  .gradient-text {
+    @apply bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent;
+  }
+
+  .gradient-border {
+    @apply border border-transparent bg-gradient-to-r from-primary to-secondary;
+  }
+
+  .gradient-bg {
+    @apply bg-gradient-to-r from-primary to-secondary text-white hover:opacity-90 transition-opacity;
+  }
+
+  .card {
+    /* Para tema claro, el color de fondo puede ser blanco puro o background-light */
+    /* @apply bg-white border border-border-light shadow-sm hover:shadow-md transition-shadow duration-300; */
+    /* Si quieres que el card tome el color de fondo de --background-light: */
+    @apply bg-background-light border border-border-light shadow-sm hover:shadow-md transition-shadow duration-300;
+  }
+  /* El .dark .card se maneja por las variables CSS si bg-background-light y border-border-light están definidos para .dark */
+
+  .section {
+    @apply py-12 sm:py-16 lg:py-20 bg-background-light;
+  }
+
+  .section-title {
+    @apply text-3xl sm:text-4xl font-bold text-center mb-12 text-text-primary;
+  }
+
+  .text-muted {
+    @apply text-text-secondary;
+  }
+
+  .app-container {
+    @apply min-h-screen bg-background-light;
+  }
+}
+
+/* Tus estilos para 'a', 'button', 'swiper', etc. */
+a {
+  @apply text-primary hover:text-primary-dark font-medium no-underline;
+}
+
+button {
+  @apply rounded-lg border border-transparent px-4 py-2 font-medium
+         cursor-pointer transition-colors duration-200;
+}
+
+button:focus,
+button:focus-visible {
+  @apply outline-none ring-2 ring-primary ring-offset-2;
+}
+
+/* Swiper styles */
+.swiper-slide {
+  transition: transform 0.3s;
+}
+
+.swiper-slide-active {
+  transform: scale(1.05);
+}
+
+.swiper-slide:not(.swiper-slide-active) {
+  opacity: 0.7;
+}
+
+/* === ESTILOS PARA react-phone-input-2 === */
+.react-tel-input .flag-dropdown {
+  border-radius: 0.75rem 0 0 0.75rem !important; /* Redondear esquina izquierda */
+  border: 1px solid hsl(var(--border-light)) !important; /* Usa tu variable de borde */
+  border-right: none !important;
+  background-color: hsl(var(--background)) !important; /* Fondo más claro */
+  transition: background-color 0.2s ease-in-out;
+}
+.react-tel-input .flag-dropdown:hover {
+  background-color: hsl(var(--background-light)) !important; /* Ligeramente más oscuro al pasar el mouse */
+}
+
+.react-tel-input .selected-flag {
+   padding-left: 12px !important;
+   padding-right: 8px !important;
+}
+
+.react-tel-input .country-list {
+  border-radius: 0.5rem !important;
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1) !important;
+  border: 1px solid hsl(var(--border-light)) !important;
+  background-color: hsl(var(--background)) !important; /* Fondo de la lista */
+  max-height: 250px;
+}
+.react-tel-input .country-list .country {
+  color: hsl(var(--text-primary)) !important; /* Color del texto en la lista */
+}
+.react-tel-input .country-list .country:hover {
+  background-color: hsl(var(--background-light)) !important;
+}
+.react-tel-input .country-list .country.highlight {
+  background-color: hsl(var(--primary)) !important; /* Color primario para el resaltado */
+  color: white !important; /* Texto blanco sobre el primario */
+}
+
+
+.grecaptcha-badge {
+  visibility: hidden !important;
+}
+
+/* Las clases .animate-float, .animate-pulse-slow, etc., ahora son generadas por Tailwind */
+/* a partir de tu tailwind.config.js, así que no necesitas definirlas aquí de nuevo. */

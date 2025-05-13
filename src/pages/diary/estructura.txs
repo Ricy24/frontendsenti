@@ -1,0 +1,17 @@
+src/
+├── pages/
+│   └── diary/
+│       ├── components/
+│       │   ├── DiaryChat.tsx         # Chat de IA para una entrada
+│       │   ├── DiaryEntryCard.tsx    # Tarjeta individual de una entrada
+│       │   └── DiaryDayHeader.tsx    # Encabezado de cada día
+│       ├── DiaryCalendar.tsx         # Componente para el calendario
+│       ├── DiaryEntries.tsx          # Lista de entradas por día
+│       ├── DiaryEntryForm.tsx        # Formulario modal para crear entradas
+        ├── EmotionSelect.tsx         # Nueva página/componente para selección de emociones
+│       ├── DiaryHeader.tsx           # Encabezado con título y botón "Escribir Hoy"
+│       ├── index.tsx                # Punto de entrada de la página
+│       └── types.ts                 # Interfaces específicas para el diario
+├── services/
+│   └── api.ts                      # Ya proporcionado, contiene las funciones de API
+
