@@ -1,16 +1,15 @@
 // src/pages/dashboard/components/MoodTracker.tsx
 import React, { useState } from 'react';
-import { motion } from 'framer-motion'; // AnimatePresence no es estrictamente necesario aquí si MoodModal lo maneja
+import { motion } from 'framer-motion';
 import { Star, SmileyWink, SmileyMeh, SmileySad, Smiley, CheckCircle } from 'phosphor-react';
 import { MoodModal } from './MoodModal'; // Asegúrate que la ruta sea correcta
 
 interface MoodTrackerProps {
-  /** El estado de ánimo actualmente seleccionado y guardado (viene del padre) */
+  /** El estado de ánimo actualmente seleccionado */
   selectedMood: string | null;
-  /** Función a llamar cuando se guarda un estado de ánimo normal (puede recibir descripción) */
-  onMoodSelect: (mood: string, description: string) => void;
-  /** Función a llamar cuando se selecciona y guarda 'Necesito Ayuda' (puede recibir descripción) */
-  onNeedHelp: (description: string) => void; // Cambiado para recibir la descripción
+  /** Función a llamar cuando se selecciona un estado de ánimo */
+  onMoodSelect: (mood: string, description?: string) => void;
+  // onNeedHelp ya no es necesario aquí para el flujo principal de guardado
 }
 
 const moodTrackerOptions = [
@@ -20,64 +19,34 @@ const moodTrackerOptions = [
   { label: 'Necesito Ayuda', icon: SmileySad, color: 'bg-red-500', borderColor: 'border-red-300', description: 'No me siento bien' },
 ];
 
-export const MoodTracker: React.FC<MoodTrackerProps> = ({ selectedMood, onMoodSelect, onNeedHelp }) => {
-  // Estado para controlar la visibilidad del modal
+export const MoodTracker: React.FC<MoodTrackerProps> = ({ selectedMood, onMoodSelect }) => {
   const [showMoodModal, setShowMoodModal] = useState(false);
-  // Estado para la descripción escrita en el modal
-  const [moodDescription, setMoodDescription] = useState('');
-  // Estado para saber si el modal se abrió por 'Necesito Ayuda'
-  const [pendingHelpMood, setPendingHelpMood] = useState(false);
-  // Estado para guardar temporalmente el mood seleccionado antes de confirmar en el modal
   const [tempMood, setTempMood] = useState<string | null>(null);
+  const [moodDescription, setMoodDescription] = useState('');
 
   /** Maneja el clic en una opción de estado de ánimo */
-  const handleMoodClick = (isHelp: boolean, mood: string) => {
-    setTempMood(mood); // Guarda el mood clickeado temporalmente
-    setPendingHelpMood(isHelp); // Marca si es la opción de ayuda
-    setMoodDescription(''); // Resetea la descripción cada vez que se abre el modal
-    setShowMoodModal(true); // Abre el modal
+  const handleMoodClick = (mood: string) => {
+    setTempMood(mood);
+    setShowMoodModal(true); // Siempre abrir el modal para añadir/confirmar descripción
+  };
+
+  /** Maneja el cierre del modal */
+  const handleCloseModal = () => {
+    setShowMoodModal(false);
+    setTempMood(null);
+    setMoodDescription('');
   };
 
   /** Maneja el guardado desde el modal */
   const handleSaveMood = () => {
-    // --- PASO 1: Capturar los valores actuales ANTES de resetear el estado ---
-    const moodToSave = tempMood;
-    const descriptionToSave = moodDescription;
-    const shouldCallHelp = pendingHelpMood;
+    if (!tempMood) return;
 
-    // --- PASO 2: Actualizar el estado local PRIMERO para cerrar/ocultar el modal ---
-    // Esto evita que el modal reaparezca si el padre causa un re-render
-    setShowMoodModal(false);
-    setPendingHelpMood(false);
-    setTempMood(null);
-    // No reseteamos la descripción aquí todavía, la necesitamos para las props
+    // Siempre llamamos a onMoodSelect. El componente Dashboard se encargará de la lógica
+    // específica de "Necesito Ayuda" (como la navegación) después de este llamado.
+    onMoodSelect(tempMood, moodDescription || undefined);
 
-    // --- PASO 3: Llamar a las funciones del padre DESPUÉS ---
-    if (moodToSave) {
-      if (shouldCallHelp) {
-        // Si era 'Necesito Ayuda', llamamos a onNeedHelp
-        onNeedHelp(descriptionToSave);
-        // Opcional: Decide si también quieres registrar 'Necesito Ayuda' como un mood normal.
-        // Si es así, descomenta la siguiente línea. Si no, `onNeedHelp` es suficiente.
-        // onMoodSelect(moodToSave, descriptionToSave);
-      } else {
-        // Si era un mood normal, llamamos a onMoodSelect
-        onMoodSelect(moodToSave, descriptionToSave);
-      }
-    }
-
-    // --- PASO 4: Resetear la descripción ahora que ya se envió ---
-    setMoodDescription('');
+    handleCloseModal();
   };
-
-  /** Maneja el cierre del modal (botón Cancelar o clic fuera) */
-  const handleCloseModal = () => {
-    setShowMoodModal(false); // Cierra el modal
-    // Resetea los estados temporales relacionados con el modal
-    setPendingHelpMood(false);
-    setTempMood(null);
-    setMoodDescription('');
-  }
 
   return (
     <>
@@ -111,36 +80,34 @@ export const MoodTracker: React.FC<MoodTrackerProps> = ({ selectedMood, onMoodSe
           <div className="sm:hidden">
             <div className="grid grid-cols-4 gap-2 bg-white/50 p-2 rounded-xl">
               {moodTrackerOptions.map((moodOption) => {
-                // El mood seleccionado es el que viene del padre, *excepto* 'Necesito Ayuda' que no persiste como seleccionado
-                const isSelected = selectedMood === moodOption.label && moodOption.label !== 'Necesito Ayuda';
-                const isHelp = moodOption.label === 'Necesito Ayuda';
+                const isSelected = selectedMood === moodOption.label; // CORREGIDO: "Necesito Ayuda" PUEDE estar seleccionado
+                const isHelpButtonButNotSelected = moodOption.label === 'Necesito Ayuda' && !isSelected;
 
-                return (
-                  <motion.button
+                return (                  <motion.button
                     key={moodOption.label}
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
-                    onClick={() => handleMoodClick(isHelp, moodOption.label)}
+                    onClick={() => handleMoodClick(moodOption.label)}
                     className={`relative p-3 rounded-xl flex flex-col items-center gap-1 transition-all duration-200 ${
                       isSelected
-                        ? `${moodOption.color} shadow-lg` // Estilo seleccionado
-                        : isHelp
-                        ? 'bg-gradient-to-br from-red-500 to-red-600 shadow-md' // Estilo 'Necesito Ayuda'
+                        ? moodOption.label === 'Necesito Ayuda'
+                          ? 'bg-gradient-to-br from-red-500 to-red-600 shadow-lg text-white' // Estilo seleccionado para Necesito Ayuda
+                          : `${moodOption.color} shadow-lg text-white` // Estilo seleccionado para otros moods
+                        : isHelpButtonButNotSelected
+                        ? 'bg-gradient-to-br from-red-500 to-red-600 shadow-md text-white' // Estilo específico para 'Necesito Ayuda' no seleccionado
                         : `${moodOption.color} bg-opacity-20 hover:bg-opacity-30` // Estilo normal no seleccionado
                     }`}
                   >
                     <moodOption.icon
                       size={24}
-                      className={isSelected || isHelp ? 'text-white' : moodOption.color.includes('yellow') ? 'text-yellow-600' : moodOption.color.includes('green') ? 'text-green-600' : moodOption.color.includes('blue') ? 'text-blue-600' : 'text-red-600'}
+                      className={isSelected || isHelpButtonButNotSelected ? 'text-white' : moodOption.color.includes('yellow') ? 'text-yellow-600' : moodOption.color.includes('green') ? 'text-green-600' : moodOption.color.includes('blue') ? 'text-blue-600' : 'text-red-600'}
                       weight="fill"
                     />
                     <span className={`text-[10px] font-medium ${
-                      isSelected || isHelp ? 'text-white' : 'text-gray-600'
+                      isSelected || isHelpButtonButNotSelected ? 'text-white' : 'text-gray-600'
                     }`}>
-                      {/* Muestra solo la primera palabra para ahorrar espacio en móvil */}
                       {moodOption.label.split(' ')[0]}
                     </span>
-                    {/* Indicador de check si está seleccionado */}
                     {isSelected && (
                       <motion.div
                         initial={{ scale: 0 }}
@@ -151,7 +118,7 @@ export const MoodTracker: React.FC<MoodTrackerProps> = ({ selectedMood, onMoodSe
                           moodOption.color.includes('yellow') ? 'text-yellow-500' :
                           moodOption.color.includes('green') ? 'text-green-500' :
                           moodOption.color.includes('blue') ? 'text-blue-500' :
-                          'text-red-500' // Este caso no debería ocurrir si isSelected=true y isHelp=false
+                          'text-red-500' // Para "Necesito Ayuda" si está seleccionado
                         }`} weight="fill" />
                       </motion.div>
                     )}
@@ -162,14 +129,14 @@ export const MoodTracker: React.FC<MoodTrackerProps> = ({ selectedMood, onMoodSe
 
             {/* Descripción del estado seleccionado en móvil */}
             <motion.div
-              key={selectedMood || 'no-mood'} // Añadir key para animar cambio
+              key={selectedMood || 'no-mood'} 
               initial={{ opacity: 0, y: 5 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -5 }} // Opcional: animación al cambiar
+              exit={{ opacity: 0, y: -5 }}
               transition={{ duration: 0.2 }}
-              className="mt-3 text-center px-3 h-6" // Altura fija para evitar saltos
+              className="mt-3 text-center px-3 h-6"
             >
-              {selectedMood && selectedMood !== 'Necesito Ayuda' ? (
+              {selectedMood ? ( // CORREGIDO: Muestra descripción si hay CUALQUIER selectedMood
                 <p className="text-xs text-gray-600">
                   {moodTrackerOptions.find(m => m.label === selectedMood)?.description}
                 </p>
@@ -184,45 +151,52 @@ export const MoodTracker: React.FC<MoodTrackerProps> = ({ selectedMood, onMoodSe
           {/* Vista Desktop */}
           <div className="hidden sm:block space-y-3">
             {moodTrackerOptions.map((moodOption) => {
-              const isSelected = selectedMood === moodOption.label && moodOption.label !== 'Necesito Ayuda';
-              const isHelp = moodOption.label === 'Necesito Ayuda';
+              const isSelected = selectedMood === moodOption.label; // CORREGIDO: "Necesito Ayuda" PUEDE estar seleccionado
+              const isHelpButtonButNotSelected = moodOption.label === 'Necesito Ayuda' && !isSelected;
 
               return (
                 <motion.button
                   key={moodOption.label}
                   whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.98 }}
-                  onClick={() => handleMoodClick(isHelp, moodOption.label)}
+                  onClick={() => handleMoodClick(moodOption.label)}
                   className={`w-full flex items-center gap-3 p-3 rounded-xl transition-all duration-200
                     ${isSelected
                       ? `${moodOption.color} text-white ${moodOption.borderColor} border shadow` // Seleccionado
-                      : isHelp
-                      ? `bg-red-50 hover:bg-red-100 text-red-800 border border-red-200 hover:shadow` // Ayuda
+                      : isHelpButtonButNotSelected
+                      ? `bg-red-50 hover:bg-red-100 text-red-800 border border-red-200 hover:shadow` // Estilo específico para 'Necesito Ayuda' no seleccionado
                       : 'bg-white hover:bg-gray-50 text-gray-800 border border-gray-100 hover:shadow' // Normal
                     }`}
                 >
-                  {/* Icono */}
                   <div className={`p-2 rounded-lg transition-all duration-200 ${
-                    isSelected ? 'bg-white/30 border border-white/50' : moodOption.color // Fondo coloreado para no seleccionados
+                    isSelected ? 'bg-white/30 border border-white/50' 
+                               : moodOption.color // Fondo coloreado para no seleccionados (incluido "Necesito Ayuda" no seleccionado)
                   }`}>
-                    <moodOption.icon size={22} className="text-white" weight="fill" />
+                    {/* Para que el ícono de Necesito Ayuda no seleccionado se vea bien, su color de texto debe ser blanco si el fondo es rojo.
+                        Si moodOption.color ya es el color de fondo del div, el ícono necesita color blanco.
+                    */}
+                    <moodOption.icon 
+                        size={22} 
+                        className={isSelected || moodOption.label === 'Necesito Ayuda' ? 'text-white' : 'text-white' /* O ajustar según el color de fondo de moodOption.color */}
+                        weight="fill" 
+                    />
                   </div>
-
-                  {/* Texto */}
                   <div className="text-left flex-grow">
                     <span className={`font-semibold text-base ${
-                      isSelected ? 'text-white' : isHelp ? 'text-red-800' : 'text-gray-800'
+                      isSelected ? 'text-white' 
+                                 : isHelpButtonButNotSelected ? 'text-red-800' 
+                                 : 'text-gray-800'
                     }`}>
                       {moodOption.label}
                     </span>
                     <p className={`text-xs mt-0.5 ${
-                      isSelected ? 'text-white/80' : isHelp ? 'text-red-600' : 'text-gray-500'
+                      isSelected ? 'text-white/80' 
+                                 : isHelpButtonButNotSelected ? 'text-red-600' 
+                                 : 'text-gray-500'
                     }`}>
                       {moodOption.description}
                     </p>
                   </div>
-
-                  {/* Checkmark si está seleccionado */}
                   {isSelected && (
                     <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }}>
                       <CheckCircle size={22} className="text-white" weight="fill" />
@@ -236,16 +210,14 @@ export const MoodTracker: React.FC<MoodTrackerProps> = ({ selectedMood, onMoodSe
       </motion.div>
 
       {/* --- Componente Modal --- */}
-      {/* Renderizado fuera del div principal del tracker */}
-      {/* AnimatePresence ya está dentro de MoodModal, no es necesario aquí */}
       <MoodModal
         isOpen={showMoodModal}
-        selectedMood={tempMood} // Muestra el mood temporalmente seleccionado
+        selectedMood={tempMood}
         moodDescription={moodDescription}
         setMoodDescription={setMoodDescription}
-        onClose={handleCloseModal} // Usa la función de cierre dedicada
-        onSave={handleSaveMood} // Usa la función de guardado corregida
-        needsHelp={pendingHelpMood} // Pasa el flag para el texto correcto
+        onClose={handleCloseModal}
+        onSave={handleSaveMood}
+        needsHelp={tempMood === 'Necesito Ayuda'}
       />
     </>
   );

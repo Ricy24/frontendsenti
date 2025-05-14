@@ -78,24 +78,23 @@
 }
 
 .custom-calendar-style .fc-daygrid-day-number {
-  width: 32px !important;
-  height: 32px !important;
+  width: 2rem !important;
+  height: 2rem !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  margin: 4px auto !important;
-  border-radius: 50% !important;
+  border-radius: 9999px !important;
   color: #374151 !important;
   font-weight: 500 !important;
   font-size: 0.875rem !important;
   padding: 0 !important;
   float: none !important;
+  line-height: 1 !important;
+  margin: 0 !important;
+  text-align: center !important;
 }
 
-.custom-calendar-style .fc-day-today .fc-daygrid-day-number {
-  background-color: var(--primary-color, #4F46E5) !important;
-  color: white !important;
-}
+/* Eliminar cualquier estilo específico para fc-day-today aquí ya que lo manejamos en el componente */
 
 /* --- Estilos para móvil --- */
 @media (max-width: 767px) {

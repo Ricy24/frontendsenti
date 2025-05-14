@@ -4,6 +4,7 @@ import { Home, Calendar, MessageCircle, Users, Brain, ChevronDown } from 'lucide
 import { motion, AnimatePresence } from 'framer-motion';
 import { fetchTherapies } from '../services/api';
 import { Therapy } from '../types';
+import { useScrollDirection } from '../hooks/useScrollDirection';
 
 interface SidebarNavProps {
   isOpen: boolean;
@@ -15,6 +16,7 @@ const SidebarNav: React.FC<SidebarNavProps> = ({ isOpen, onToggle }) => {
   const [therapies, setTherapies] = useState<Therapy[]>([]);
   const [chatMenuOpen, setChatMenuOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isVisible = useScrollDirection();
 
   // Cargar terapias
   useEffect(() => {
@@ -185,9 +187,15 @@ const SidebarNav: React.FC<SidebarNavProps> = ({ isOpen, onToggle }) => {
           </div>
         </nav>
       </div>
-
-      {/* Barra de navegación móvil */}
-      <div className="block md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100/50 shadow-lg z-50">
+      {/* Barra de navegación móvil */}      <motion.div
+        style={{
+          paddingBottom: `max(1rem, env(safe-area-inset-bottom))`,
+        }}
+        className="block md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100/50 shadow-lg z-50"
+        initial={{ y: 0 }}
+        animate={{ y: isVisible ? 0 : '100%' }}
+        transition={{ duration: 0.3, ease: "easeInOut" }}
+      >
         <nav className="flex justify-around items-center h-16 px-4 max-w-lg mx-auto">
           {menuItems.map((item) => (
             <Link
@@ -285,7 +293,7 @@ const SidebarNav: React.FC<SidebarNavProps> = ({ isOpen, onToggle }) => {
             </AnimatePresence>
           </div>
         </nav>
-      </div>
+      </motion.div>
     </>
   );
 };

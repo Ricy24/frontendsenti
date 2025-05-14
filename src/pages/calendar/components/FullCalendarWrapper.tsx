@@ -82,13 +82,21 @@ const FullCalendarWrapper: React.FC<FullCalendarWrapperProps> = ({
     const dateStr = arg.date.toISOString().split('T')[0];
     const latestMood = getLatestMoodByDate(dateStr);
     const moodConfig = latestMood ? moodIcons[latestMood.mood as keyof typeof moodIcons] : null;
-    const isToday = arg.date.toISOString().split('T')[0] === new Date().toISOString().split('T')[0];
+    
+    // Comparar las fechas correctamente
+    const today = new Date();
+    const isToday = arg.date.getDate() === today.getDate() &&
+                   arg.date.getMonth() === today.getMonth() &&
+                   arg.date.getFullYear() === today.getFullYear();
+    
     const day = arg.date.getDate();
 
     return (
       <div className="relative flex flex-col h-full justify-between p-0.5">
-        <div className={`fc-daygrid-day-number text-sm font-medium rounded-full w-8 h-8 flex items-center justify-center ${
-          isToday ? 'bg-primary text-white' : 'bg-transparent text-gray-700' // Asume que 'bg-primary' está definido en tus estilos globales o Tailwind config
+        <div className={`fc-daygrid-day-number text-sm font-medium flex items-center justify-center ${
+          isToday 
+            ? 'bg-primary text-white shadow-sm' 
+            : 'bg-transparent text-gray-700'
         }`}>
           {day}
         </div>

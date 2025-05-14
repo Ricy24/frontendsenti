@@ -161,3 +161,102 @@ button:focus-visible {
 
 /* Las clases .animate-float, .animate-pulse-slow, etc., ahora son generadas por Tailwind */
 /* a partir de tu tailwind.config.js, así que no necesitas definirlas aquí de nuevo. */
+
+/* Estilos para manejar áreas seguras en iOS */
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.safe-left {
+  padding-left: env(safe-area-inset-left);
+}
+
+.safe-right {
+  padding-right: env(safe-area-inset-right);
+}
+
+/* Deshabilitar el comportamiento elástico en iOS */
+html {
+  overflow: hidden;
+  height: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+
+body {
+  overflow: auto;
+  height: 100%;
+  overscroll-behavior-y: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Prevenir zoom en inputs en iOS */
+@media screen and (-webkit-min-device-pixel-ratio: 0) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Configuración de áreas seguras para iOS */
+:root {
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+}
+
+/* Configuración del viewport y scroll */
+html {
+  height: -webkit-fill-available;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+body {
+  min-height: -webkit-fill-available;
+  overflow-x: hidden;
+  overscroll-behavior-y: none;
+}
+
+/* Padding seguro para áreas con notch o barra de navegación */
+.pb-safe {
+  padding-bottom: var(--sab);
+}
+
+.pt-safe {
+  padding-top: var(--sat);
+}
+
+.pl-safe {
+  padding-left: var(--sal);
+}
+
+.pr-safe {
+  padding-right: var(--sar);
+}
+
+/* Prevenir el zoom en inputs en iOS */
+@supports (-webkit-touch-callout: none) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Ocultar barra de desplazamiento en WebKit */
+::-webkit-scrollbar {
+  display: none;
+}
+
+/* Aplicar scroll suave */
+* {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}

@@ -71,18 +71,12 @@ export const useDashboardData = () => {
         setUserStats(dashboardData.stats ?? { nextAppointment: { date: null, time: null, type: '' }, wellnessDays: 0, averageSleep: 0 });
         setMoodHistory(dashboardData.moodHistory ?? []);
         setSleepLogs(dashboardData.sleepLogs ?? []);
-        setWellnessGoals(dashboardData.wellnessGoals ?? []);
-
-        // Establecer el mood inicial seleccionado (lógica existente)
+        setWellnessGoals(dashboardData.wellnessGoals ?? []);        // Establecer el mood inicial seleccionado
         const initialMoodHistory = dashboardData.moodHistory ?? [];
         if (initialMoodHistory.length > 0) {
            const lastMood = initialMoodHistory[initialMoodHistory.length - 1];
-           // Considerar filtrar por fecha también si es necesario
-           if (lastMood.mood !== 'Necesito Ayuda') {
-               setSelectedMood(lastMood.mood);
-           } else {
-               setSelectedMood(null); // No preseleccionar si el último fue "Necesito Ayuda"
-           }
+           // Mantener cualquier estado de ánimo, incluyendo "Necesito Ayuda"
+           setSelectedMood(lastMood.mood);
         } else {
             setSelectedMood(null); // No hay historial, no hay mood seleccionado
         }

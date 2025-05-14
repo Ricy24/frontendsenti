@@ -173,7 +173,7 @@ const DashboardLayout = () => {
 
       <div className="flex-1 flex flex-col h-screen md:ml-16">
         {/* Header */}
-        <header className="fixed top-0 right-0 z-40 flex items-center justify-end h-16 w-full md:w-[calc(100%-4rem)] bg-white/80 backdrop-blur-sm border-b border-gray-100/50">
+        <header className="fixed top-0 right-0 z-40 flex items-center justify-end h-16 w-full md:w-[calc(100%-4rem)] bg-white/80 backdrop-blur-sm border-b border-gray-100/50 safe-top">
           <div className="flex items-center gap-2 px-4">
             {/* Diario */}
             <motion.button
@@ -314,15 +314,15 @@ const DashboardLayout = () => {
               </AnimatePresence>
             </div>
           </div>
-        </header>
-
-        {/* Contenido principal con padding inferior ajustado para la barra de navegación móvil */}
-        <main className="pt-16 pb-24 md:pb-6 p-6 overflow-y-auto">
-          <Outlet />
+        </header>        {/* Contenido principal con padding inferior ajustado para la barra de navegación móvil */}
+        <main className="flex-1 pt-16 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-6 px-4 md:px-6 overflow-y-auto">
+          <div className="max-w-7xl mx-auto mb-24 md:mb-0">
+            <Outlet />
+          </div>
         </main>
 
         {/* Renderizar SidebarNav aquí también para móvil */}
-        <div className="md:hidden">
+        <div className="md:hidden fixed bottom-0 left-0 right-0 z-50">
           <SidebarNav isOpen={isSidebarOpen} onToggle={() => setIsSidebarOpen(false)} />
         </div>
       </div>
