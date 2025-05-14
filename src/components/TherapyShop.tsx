@@ -289,13 +289,12 @@ const TherapyShop: React.FC = () => {
               </label>
               <input
                 type="text"
-                value={discountCode}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  if (/^[a-zA-Z0-9]*$/.test(value) || value === '') {
-                    setDiscountCode(value);
-                  }
+                value={discountCode}                onChange={(e) => {
+                  setDiscountCode(e.target.value);
                 }}
+                pattern="[A-Za-zÁÉÍÓÚáéíóúÑñ0-9-]*"
+                inputMode="text"
+                autoComplete="off"
                 maxLength={20}
                 placeholder="Ingresa tu código"
                 className="w-full p-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500"

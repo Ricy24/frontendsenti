@@ -35,25 +35,41 @@ api.interceptors.response.use(
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
       try {
-        const refreshToken = localStorage.getItem("refreshToken");
-        if (!refreshToken) {
+        const currentRefreshToken = localStorage.getItem("refreshToken"); // Nombre corregido
+        if (!currentRefreshToken) { // Nombre corregido
           throw new Error("No hay refresh token disponible");
         }
         const response = await axios.post(
-          "https://api.senti.lat/api/token/refresh/",
-          { refresh: refreshToken },
-          { withCredentials: true }
+          // Asegúrate que esta URL sea la correcta según VITE_API_URL
+          `${import.meta.env.VITE_API_URL || "https://api.senti.lat"}/api/token/refresh/`,
+          { refresh: currentRefreshToken }, // Nombre corregido
+          { withCredentials: true } // Mantenlo si tu backend lo requiere para esta ruta
         );
+
+        // El backend con ROTATE_REFRESH_TOKENS suele devolver 'access' y 'refresh'
         const newAccessToken = response.data.access;
+        const newRefreshToken = response.data.refresh; // ¡NUEVO!
+
         localStorage.setItem("authToken", newAccessToken);
+        if (newRefreshToken) { // Si el backend devuelve un nuevo token de refresco
+          localStorage.setItem("refreshToken", newRefreshToken); // ¡GUÁRDALO!
+          console.log("Token de acceso y de refresco actualizados exitosamente");
+        } else {
+          console.log("Token de acceso refrescado exitosamente (sin nuevo token de refresco)");
+        }
+
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-        console.log("Token refrescado exitosamente");
         return api(originalRequest);
       } catch (refreshError) {
         console.error("Error refrescando token:", refreshError);
         localStorage.removeItem("authToken");
-        localStorage.removeItem("refreshToken");
-        window.location.href = "/auth";
+        localStorage.removeItem("refreshToken"); // Nombre corregido
+        // Considera no redirigir automáticamente desde aquí,
+        // sino dejar que el componente que hizo la llamada maneje el fallo.
+        // O, si rediriges, asegúrate que sea la intención.
+        if (window.location.pathname !== "/auth") { // Evitar bucles si ya está en /auth
+            window.location.href = "/auth?session_expired=true"; // Añadir un query param puede ser útil
+        }
         return Promise.reject(refreshError);
       }
     }
@@ -64,6 +80,7 @@ api.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
 
 // === Funciones de Autenticación ===
 

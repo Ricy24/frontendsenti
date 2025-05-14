@@ -1,19 +1,16 @@
 /* frontend/src/index.css */
 
 /* 1. DEFINE TUS VARIABLES CSS GLOBALES AQUÍ PRIMERO */
-/*    ¡¡¡AJUSTA ESTOS VALORES HSL A TUS COLORES!!! */
 :root {
-  /* Ejemplo de Paleta Clara - AJUSTA ESTOS VALORES */
-  --background: 0 0% 100%;         /* Blanco */
-  --background-light: 240 20% 98%; /* Gris muy claro, casi blanco */
-  --text-primary: 240 10% 3.9%;    /* Negro/Gris muy oscuro */
-  --text-secondary: 240 4% 46.1%;  /* Gris medio para texto secundario */
-  --primary: 259 95% 69%;        /* Ejemplo: Violeta (Senti usa algo así) */
-  --primary-dark: 259 90% 60%;   /* Violeta más oscuro para hovers */
-  --secondary: 320 80% 70%;      /* Ejemplo: Rosa/Magenta */
-  --border-light: 240 6% 90%;     /* Un borde gris claro */
-  /* --accent: 190 80% 55%; */      /* Ejemplo: Un color de acento (cian/azul claro) */
-
+  /* Paleta Clara - AJUSTA ESTOS VALORES */
+  --background: 0 0% 100%;
+  --background-light: 240 20% 98%;
+  --text-primary: 240 10% 3.9%;
+  --text-secondary: 240 4% 46.1%;
+  --primary: 259 95% 69%;
+  --primary-dark: 259 90% 60%;
+  --secondary: 320 80% 70%;
+  --border-light: 240 6% 90%;
 
   /* Propiedades base de fuente y renderizado */
   font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
@@ -23,19 +20,24 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+
+  /* Variables para áreas seguras (safe-area-insets) */
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
 }
 
-/* Ejemplo de Paleta Oscura - AJUSTA ESTOS VALORES */
+/* Paleta Oscura - AJUSTA ESTOS VALORES */
 .dark {
-  --background: 240 10% 3.9%;    /* Fondo oscuro */
-  --background-light: 240 5% 10%; /* Fondo ligeramente más claro para elementos */
-  --text-primary: 0 0% 98%;        /* Texto claro */
-  --text-secondary: 240 5% 65%;  /* Texto secundario claro */
-  --primary: 259 85% 75%;        /* Violeta más claro para tema oscuro */
-  --primary-dark: 259 80% 65%;   /* Violeta para hover en tema oscuro */
-  --secondary: 320 80% 78%;      /* Rosa/Magenta más claro para tema oscuro */
-  --border-light: 240 4% 15%;     /* Borde oscuro */
-  /* --accent: 190 80% 65%; */      /* Acento más claro para tema oscuro */
+  --background: 240 10% 3.9%;
+  --background-light: 240 5% 10%;
+  --text-primary: 0 0% 98%;
+  --text-secondary: 240 5% 65%;
+  --primary: 259 85% 75%;
+  --primary-dark: 259 80% 65%;
+  --secondary: 320 80% 78%;
+  --border-light: 240 4% 15%;
 }
 
 /* 2. LUEGO LAS DIRECTIVAS DE TAILWIND */
@@ -44,15 +46,31 @@
 @tailwind utilities;
 
 /* 3. LUEGO TUS CAPAS PERSONALIZADAS Y OTROS ESTILOS */
+
+/* === ESTILOS BASE HTML Y BODY === */
 @layer base {
+  html {
+    height: 100%; /* Ocupa toda la altura disponible */
+    /* Alternativa para iOS si es necesario: height: -webkit-fill-available; */
+    overflow-x: hidden; /* Previene scroll horizontal no deseado en la página */
+    -webkit-overflow-scrolling: touch; /* Scroll suave en iOS */
+    /* No 'overflow: hidden' o 'overflow-y: hidden' aquí */
+  }
+
   body {
     @apply bg-background text-text-primary;
     margin: 0;
-    min-height: 100vh;
+    min-height: 100%; /* Permite que el body crezca con el contenido */
+    /* Alternativa para iOS si es necesario: min-height: -webkit-fill-available; */
     width: 100%;
+    overflow-x: hidden; /* Previene scroll horizontal no deseado en el body */
+    overflow-y: auto;   /* PERMITE EL SCROLL VERTICAL PRINCIPAL */
+    overscroll-behavior-y: none; /* Opcional: previene "pull-to-refresh" en algunos navegadores */
+    -webkit-overflow-scrolling: touch; /* Scroll suave en iOS */
   }
 }
 
+/* === COMPONENTES PERSONALIZADOS === */
 @layer components {
   .gradient-text {
     @apply bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent;
@@ -67,12 +85,8 @@
   }
 
   .card {
-    /* Para tema claro, el color de fondo puede ser blanco puro o background-light */
-    /* @apply bg-white border border-border-light shadow-sm hover:shadow-md transition-shadow duration-300; */
-    /* Si quieres que el card tome el color de fondo de --background-light: */
     @apply bg-background-light border border-border-light shadow-sm hover:shadow-md transition-shadow duration-300;
   }
-  /* El .dark .card se maneja por las variables CSS si bg-background-light y border-border-light están definidos para .dark */
 
   .section {
     @apply py-12 sm:py-16 lg:py-20 bg-background-light;
@@ -86,12 +100,25 @@
     @apply text-text-secondary;
   }
 
+  /* .app-container ya no es tan necesario si html/body están configurados correctamente.
+     Si lo usas como un wrapper principal dentro de tus componentes, puedes mantenerlo.
   .app-container {
     @apply min-h-screen bg-background-light;
   }
+  */
+
+  /* Clases para padding seguro utilizando las variables CSS */
+  .pt-safe { padding-top: var(--sat); }
+  .pb-safe { padding-bottom: var(--sab); }
+  .pl-safe { padding-left: var(--sal); }
+  .pr-safe { padding-right: var(--sar); }
+
+  /* Clases para márgenes seguros (si los necesitas) */
+  /* .mt-safe { margin-top: var(--sat); } */
+  /* .mb-safe { margin-bottom: var(--sab); } */
 }
 
-/* Tus estilos para 'a', 'button', 'swiper', etc. */
+/* === ESTILOS GENERALES PARA ELEMENTOS HTML === */
 a {
   @apply text-primary hover:text-primary-dark font-medium no-underline;
 }
@@ -106,157 +133,80 @@ button:focus-visible {
   @apply outline-none ring-2 ring-primary ring-offset-2;
 }
 
+/* Prevenir zoom en inputs en iOS (usando @supports para mayor compatibilidad) */
+@supports (-webkit-touch-callout: none) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important; /* !important para asegurar que anule otros estilos si es necesario */
+  }
+}
+
+/* === ESTILOS ESPECÍFICOS DE LIBRERÍAS === */
+
 /* Swiper styles */
 .swiper-slide {
   transition: transform 0.3s;
 }
-
 .swiper-slide-active {
   transform: scale(1.05);
 }
-
 .swiper-slide:not(.swiper-slide-active) {
   opacity: 0.7;
 }
 
-/* === ESTILOS PARA react-phone-input-2 === */
+/* Estilos para react-phone-input-2 */
 .react-tel-input .flag-dropdown {
-  border-radius: 0.75rem 0 0 0.75rem !important; /* Redondear esquina izquierda */
-  border: 1px solid hsl(var(--border-light)) !important; /* Usa tu variable de borde */
+  border-radius: 0.75rem 0 0 0.75rem !important;
+  border: 1px solid hsl(var(--border-light)) !important;
   border-right: none !important;
-  background-color: hsl(var(--background)) !important; /* Fondo más claro */
+  background-color: hsl(var(--background)) !important;
   transition: background-color 0.2s ease-in-out;
 }
 .react-tel-input .flag-dropdown:hover {
-  background-color: hsl(var(--background-light)) !important; /* Ligeramente más oscuro al pasar el mouse */
+  background-color: hsl(var(--background-light)) !important;
 }
-
 .react-tel-input .selected-flag {
    padding-left: 12px !important;
    padding-right: 8px !important;
 }
-
 .react-tel-input .country-list {
   border-radius: 0.5rem !important;
   box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1) !important;
   border: 1px solid hsl(var(--border-light)) !important;
-  background-color: hsl(var(--background)) !important; /* Fondo de la lista */
+  background-color: hsl(var(--background)) !important;
   max-height: 250px;
+  z-index: 100; /* Asegurar que esté por encima de otros elementos */
 }
 .react-tel-input .country-list .country {
-  color: hsl(var(--text-primary)) !important; /* Color del texto en la lista */
+  color: hsl(var(--text-primary)) !important;
 }
 .react-tel-input .country-list .country:hover {
   background-color: hsl(var(--background-light)) !important;
 }
 .react-tel-input .country-list .country.highlight {
-  background-color: hsl(var(--primary)) !important; /* Color primario para el resaltado */
-  color: white !important; /* Texto blanco sobre el primario */
+  background-color: hsl(var(--primary)) !important;
+  color: white !important;
 }
 
-
+/* reCAPTCHA badge */
 .grecaptcha-badge {
   visibility: hidden !important;
 }
 
-/* Las clases .animate-float, .animate-pulse-slow, etc., ahora son generadas por Tailwind */
-/* a partir de tu tailwind.config.js, así que no necesitas definirlas aquí de nuevo. */
+/* === UTILIDADES ADICIONALES === */
 
-/* Estilos para manejar áreas seguras en iOS */
-.safe-top {
-  padding-top: env(safe-area-inset-top);
-}
-
-.safe-bottom {
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
-.safe-left {
-  padding-left: env(safe-area-inset-left);
-}
-
-.safe-right {
-  padding-right: env(safe-area-inset-right);
-}
-
-/* Deshabilitar el comportamiento elástico en iOS */
-html {
-  overflow: hidden;
-  height: 100%;
-  -webkit-overflow-scrolling: touch;
-}
-
-body {
-  overflow: auto;
-  height: 100%;
-  overscroll-behavior-y: none;
-  -webkit-overflow-scrolling: touch;
-}
-
-/* Prevenir zoom en inputs en iOS */
-@media screen and (-webkit-min-device-pixel-ratio: 0) {
-  input,
-  select,
-  textarea {
-    font-size: 16px;
-  }
-}
-
-/* Configuración de áreas seguras para iOS */
-:root {
-  --sat: env(safe-area-inset-top, 0px);
-  --sab: env(safe-area-inset-bottom, 0px);
-  --sal: env(safe-area-inset-left, 0px);
-  --sar: env(safe-area-inset-right, 0px);
-}
-
-/* Configuración del viewport y scroll */
-html {
-  height: -webkit-fill-available;
-  overflow-x: hidden;
-  -webkit-overflow-scrolling: touch;
-}
-
-body {
-  min-height: -webkit-fill-available;
-  overflow-x: hidden;
-  overscroll-behavior-y: none;
-}
-
-/* Padding seguro para áreas con notch o barra de navegación */
-.pb-safe {
-  padding-bottom: var(--sab);
-}
-
-.pt-safe {
-  padding-top: var(--sat);
-}
-
-.pl-safe {
-  padding-left: var(--sal);
-}
-
-.pr-safe {
-  padding-right: var(--sar);
-}
-
-/* Prevenir el zoom en inputs en iOS */
-@supports (-webkit-touch-callout: none) {
-  input,
-  select,
-  textarea {
-    font-size: 16px !important;
-  }
-}
-
-/* Ocultar barra de desplazamiento en WebKit */
+/* Ocultar barra de desplazamiento */
 ::-webkit-scrollbar {
-  display: none;
+  display: none; /* WebKit (Chrome, Safari, Edge moderno) */
+}
+/* Para Firefox (si es necesario, aunque -webkit-overflow-scrolling:touch ya da buen scroll) */
+* {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE y Edge antiguo */
 }
 
-/* Aplicar scroll suave */
-* {
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
+/* Ya no necesitas definir .safe-top, .safe-bottom, etc. aquí,
+   están como clases de Tailwind en @layer components con las variables CSS.
+   Ej: <header class="pt-safe">
+*/
