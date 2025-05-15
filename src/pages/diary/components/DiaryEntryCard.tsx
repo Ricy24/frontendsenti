@@ -244,7 +244,7 @@ const DiaryEntryCard: React.FC<DiaryEntryCardProps> = ({ entry, date, setDayEntr
               
               {/* Chat section */}
               {!entry.is_empty && (
-                <div className="bg-blue-50/30 rounded border border-blue-100/50 p-4">
+                <div className="mt-4 -mx-4 sm:mx-0">
                   <DiaryChat entry={entry} setDayEntries={setDayEntries} />
                 </div>
               )}

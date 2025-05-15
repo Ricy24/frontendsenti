@@ -233,9 +233,8 @@ const FullCalendarWrapper: React.FC<FullCalendarWrapperProps> = ({
       setCurrentCalendarView(viewInfo.view.type);
     },
   }), [isMobile, events, handleDateClick, handleEventClick, setCurrentCalendarView, eventContent, dayCellContent]); // Asegúrate de que todas las dependencias de calendarOptions estén listadas
-
   return (
-    <div className="bg-white/70 backdrop-blur-lg rounded-xl shadow-lg p-2 sm:p-4 md:p-6 border border-white/20 custom-calendar-style relative z-0">
+    <div className="bg-white/70 backdrop-blur-lg rounded-xl shadow-lg p-2 sm:p-4 md:p-6 border border-white/20 custom-calendar-style relative z-10 mb-20">
       <FullCalendar
         // LA CLAVE DEL CAMBIO:
         // Cuando 'isMobile' cambia, esta 'key' también cambiará.

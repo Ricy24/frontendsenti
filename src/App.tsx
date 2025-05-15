@@ -41,6 +41,13 @@ import AyudaPage from './pages/AyudaPage';
 import DiaryEntryForm from './pages/diary/DiaryEntryForm';
 import EmotionSelect from './pages/diary/EmotionSelect';
 import DiaryPage from "./pages/diary";
+import Spotify from "./pages/spotify";
+import SpotifyWrappedLoadingPage from './pages/spotify/SpotifyWrappedLoadingPage'; // <--- NUEVO COMPONENTE
+import SpotifyWrappedStoriesPage from './pages/spotify/SpotifyWrappedStoriesPage'; // <--- NUEVO COMPONENTE (para después)
+// ... tus otras importaciones de página y layouts ...
+// import ProtectedRoute from './components/ProtectedRoute'; // O como se llame tu componente de ruta protegida
+// import DashboardLayout from './layouts/DashboardLayout'; // Si esta ruta va dentro de un layout
+
 
 // --- TERAPIA ---
 import TherapyPage from "./pages/therapy/TherapyPage";
@@ -331,6 +338,9 @@ const App = () => {
 
           {/* Sub-rutas (ya están implícitamente protegidas por el layout padre) */}
           <Route path="ayuda" element={<AyudaPage />} />
+          <Route path="spotify-connect" element={<Spotify />} />
+          <Route path="spotify-wrapped/loading" element={<SpotifyWrappedLoadingPage />} />
+          <Route path="spotify-wrapped/stories" element={<SpotifyWrappedStoriesPage />} />
           <Route path="calendar" element={<CalendarPage />} />
           <Route path="calendar/schedule" element={<ScheduleSessionPage />} />
           <Route path="schedule" element={<ScheduleSession />} />

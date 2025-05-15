@@ -215,7 +215,7 @@ const PsychologistAuth = () => {
               <div className="p-2.5 bg-white/20 backdrop-blur-sm rounded-lg shadow">
                 <Heart className="w-5 h-5 text-white" />
               </div>
-              <span className="text-xl font-semibold tracking-tight">SentiBien Pro</span>
+              <span className="text-xl font-semibold tracking-tight">Senti</span>
             </div>
             <div className="space-y-4">
               <h1 className="text-3xl font-bold leading-tight">
@@ -225,7 +225,7 @@ const PsychologistAuth = () => {
             </div>
           </div>
           <div className="relative z-10 mt-auto text-xs text-sky-100 opacity-70">
-            <span>© {new Date().getFullYear()} SentiBien</span>
+            <span>© {new Date().getFullYear()} Senti</span>
           </div>
         </div>
 

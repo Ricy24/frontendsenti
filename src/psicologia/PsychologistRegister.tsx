@@ -356,7 +356,7 @@ const PsychologistRegister = () => {
                  <UserPlus className="w-8 h-8 text-rose-600" />
                </motion.div>
               <h2 className="text-2xl sm:text-3xl font-bold text-gray-800 mb-2">Crear Cuenta Profesional</h2>
-              <p className="text-base text-gray-500">Completa tu perfil para unirte a SentiBien Pro.</p>
+              <p className="text-base text-gray-500">Completa tu perfil para unirte a Senti .</p>
             </div>
 
             {/* Formulario */}

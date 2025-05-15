@@ -2884,4 +2884,177 @@ export const replaceDailyChallenge = async (
 };
 
 
+// src/services/api.ts
+// ... (importaciones de axios y otros tipos que ya tienes) ...
+
+// src/services/api.ts
+
+// ... (tu configuración de 'api' Axios y otros imports/funciones) ...
+
+// ==========================================
+// === Funciones para Spotify Wrapped ===
+// ==========================================
+
+export interface SpotifyOAuthStateResponse {
+  state: string;
+}
+
+export const getSpotifyOAuthState = async (): Promise<SpotifyOAuthStateResponse> => {
+  try {
+    const targetPath = '/api/spotify/get-oauth-state/';
+    // console.log(`API: Llamando a getSpotifyOAuthState con path: ${targetPath}`);
+    const response = await api.get<SpotifyOAuthStateResponse>(targetPath); 
+    
+    if (!response.data || typeof response.data.state !== 'string' || response.data.state.trim() === '') {
+      console.error("API: Respuesta inválida para getSpotifyOAuthState, 'state' falta o es inválido:", response.data);
+      throw new Error("No se recibió un 'state' válido del servidor.");
+    }
+    // console.log("API: Estado OAuth de Spotify obtenido:", response.data.state);
+    return response.data;
+  } catch (error: any) {
+    const errorMessage = error.response?.data?.error || error.message || "Error desconocido";
+    console.error("API: Error obteniendo Spotify OAuth state:", { 
+      message: errorMessage, status: error.response?.status,
+      response: error.response?.data, requestPath: error.config?.url 
+    });
+    throw new Error(`No se pudo iniciar la conexión con Spotify (state): ${errorMessage}`);
+  }
+};
+
+export interface AssociateSpotifyTokenPayload {
+  state: string;
+}
+
+export const associateSpotifyToken = async (payload: AssociateSpotifyTokenPayload): Promise<{ message: string }> => {
+  try {
+    const targetPath = '/api/spotify/associate-token/';
+    // console.log(`API: Llamando a associateSpotifyToken con path: ${targetPath} y payload:`, payload);
+    const response = await api.post<{ message: string }>(targetPath, payload);
+    // console.log("API: Token de Spotify asociado:", response.data.message);
+    return response.data;
+  } catch (error: any) {
+    const errorMessage = error.response?.data?.error || error.message || "Error desconocido";
+    console.error("API: Error asociando token de Spotify:", { 
+      message: errorMessage, payloadSent: payload, status: error.response?.status,
+      response: error.response?.data, requestPath: error.config?.url
+    });
+    throw new Error(`No se pudo completar la conexión con Spotify (asociación): ${errorMessage}`);
+  }
+};
+
+// --- Interfaces para los Datos del Wrapped (Coinciden con el backend Python) ---
+
+export interface StoryArtistData { // Para el array dentro de 'top_artists_showcase'
+    name: string;                 // Nombre del artista
+    image: string | null;         // URL de la imagen del artista (puede ser null si no hay)
+    genres: string;               // Géneros como string unidos por coma (ej. "Pop, Rock")
+}
+
+export interface StoryGenreData {  // Para el array dentro de 'genre_spectrum'
+    name: string;                 // Nombre del género (ej. "Pop Rock")
+    percentage: number;           // Porcentaje de este género
+}
+
+/**
+ * Representa una única "historia" en el Spotify Wrapped.
+ * La estructura de esta interfaz debe coincidir exactamente con los diccionarios
+ * que se añaden a la lista 'generated_stories' en la vista 'generate_wrapped_view' del backend.
+ */
+export interface WrappedStory {
+  type: string;                 // Identificador del tipo de historia. Obligatorio.
+  title: string;                // Título principal de la historia. Obligatorio.
+  text: string;                 // Insight principal o texto descriptivo. Obligatorio.
+  icon: string;                 // Nombre del icono (de lucide-react) para mostrar. Obligatorio.
+  
+  // Campos específicos para 'emotional_landscape'
+  mood_description?: string;    // Descripción textual del mood general.
+  
+  // Campos específicos para 'top_artists_showcase'
+  artists_data?: StoryArtistData[]; // Array de los artistas principales.
+
+  // Campos para historias de canciones (ej: 'anchor_song', 'introspective_song')
+  song_name?: string;
+  song_artist?: string;
+  song_image?: string | null;   // Puede ser null si no hay imagen.
+  
+  // Usado por varios tipos de historias para mostrar datos adicionales formateados
+  // como un string (posiblemente con saltos de línea \n).
+  // Ej: 'emotional_landscape' (stats), 'anchor_song' (mood context), 
+  // 'introspective_song' (stats), 'time_machine_music' (año mediano).
+  data_summary?: string; 
+
+  // Campos específicos para 'time_machine_music'
+  era_description?: string;     // Descripción textual de la época musical.
+
+  // Campos específicos para 'genre_spectrum'
+  top_genres_data?: StoryGenreData[]; // Array de los géneros principales.
+
+  // Campos específicos para 'journey_summary_highlights'
+  highlights_list?: string[];   // Lista de puntos destacados.
+
+  // Campos específicos para 'emotional_profile'
+  // 'title' de esta historia será el nombre del arquetipo.
+  // 'text' de esta historia será la descripción del arquetipo.
+  recommendation?: string;      // Sugerencia de Senti.
+
+  // 'intro', 'user_reflection', 'outro', 'error_fallback' usan los campos base:
+  // type, title, text, icon.
+}
+
+export interface SpotifyWrappedDataResponse {
+  stories: WrappedStory[];
+  // Podrías añadir un timestamp de generación si el backend lo proporcionara, ej:
+  // generated_at?: string; 
+}
+
+export const fetchSpotifyWrappedData = async (): Promise<SpotifyWrappedDataResponse> => {
+  try {
+    const targetPath = '/api/spotify/generate-wrapped/';
+    // console.log(`API: Llamando a fetchSpotifyWrappedData con path: ${targetPath}`);
+    const response = await api.get<SpotifyWrappedDataResponse>(targetPath, { timeout: 120000 }); // 120 segundos de timeout
+    
+    if (!response.data || !Array.isArray(response.data.stories)) {
+      console.error("API: Respuesta inválida para Spotify Wrapped. 'stories' no es array o falta.", response.data);
+      throw new Error("Respuesta inválida al obtener tu Wrapped Psicológico.");
+    }
+    if (response.data.stories.length === 0) {
+        // Considerar si una respuesta vacía pero válida es un error o un caso a manejar.
+        // Por ahora, si el backend envía una lista vacía, se considera válido aquí,
+        // el frontend podría mostrar un mensaje de "No hay datos suficientes".
+        // Si el backend SIEMPRE debe devolver al menos la story de error_fallback, entonces
+        // esto no debería ocurrir a menos que el error_fallback falle.
+        console.warn("API: Wrapped recibido con una lista de historias vacía.");
+    } else {
+        // console.log("API: Wrapped recibido, número de historias:", response.data.stories.length);
+    }
+    return response.data;
+  } catch (error: any) {
+    const errorMessage = error.response?.data?.error || 
+                         error.response?.data?.detail || 
+                         error.message || 
+                         "Error desconocido al cargar tu Wrapped.";
+    console.error("API: Error obteniendo datos del Spotify Wrapped:", {
+      message: errorMessage, 
+      status: error.response?.status,
+      response_data: error.response?.data, 
+      requestPath: error.config?.url
+    });
+
+    if (error.response?.status === 401 || error.response?.status === 403) {
+        throw new Error(`No tienes permiso para acceder a esta función. Por favor, verifica tu sesión e intenta de nuevo.`);
+    }
+    if (error.response?.status === 400 && errorMessage.includes("Token de Spotify no válido")) { // Específico para tu error de token
+        throw new Error(`Tu conexión con Spotify no es válida o ha expirado. Por favor, (re)conecta tu cuenta de Spotify.`);
+    }
+    if (error.code === 'ECONNABORTED' || (error.response?.status && error.response.status >= 500)) { 
+        throw new Error(`La generación de tu Wrapped está tardando más de lo esperado o hubo un problema en el servidor. Inténtalo de nuevo en unos momentos.`);
+    }
+    throw new Error(`No se pudo cargar tu Wrapped Psicológico. Razón: ${errorMessage}`);
+  }
+};
+
+// ==========================================
+// === Fin de Funciones para Spotify Wrapped ===
+// ==========================================
+
 export default api;
