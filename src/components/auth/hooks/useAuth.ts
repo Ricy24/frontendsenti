@@ -61,21 +61,25 @@ export const useAuth = () => {
 
   const handleResetPasswordRequest = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!executeRecaptcha) {
-      toast.error('reCAPTCHA no está listo.');
-      return;
-    }
-    let recaptchaToken;
-    try {
-      recaptchaToken = await executeRecaptcha('password_reset');
-    } catch (error) {
-      toast.error('Error en reCAPTCHA.');
-      return;
-    }
-    if (!recaptchaToken) {
-      toast.error('Fallo en la verificación de reCAPTCHA.');
-      return;
-    }
+    
+    // TODO: Desactiva temporalmente reCAPTCHA para desarrollo
+    const recaptchaToken = 'dummy-token-dev';
+    
+    // if (!executeRecaptcha) {
+    //   toast.error('reCAPTCHA no está listo.');
+    //   return;
+    // }
+    // let recaptchaToken;
+    // try {
+    //   recaptchaToken = await executeRecaptcha('password_reset');
+    // } catch (error) {
+    //   toast.error('Error en reCAPTCHA.');
+    //   return;
+    // }
+    // if (!recaptchaToken) {
+    //   toast.error('Fallo en la verificación de reCAPTCHA.');
+    //   return;
+    // }
     if (!state.email) {
       toast.error('Por favor, ingresa tu correo.');
       return;

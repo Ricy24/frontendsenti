@@ -113,16 +113,19 @@ const Auth = () => {
     const handleGenderChange = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => setGender(e.target.value), []);
 
     const getRecaptchaToken = async (action: string) => {
-        if (!executeRecaptcha) { toast.error('reCAPTCHA no estÃ¡ listo.'); return null; }
-        try {
-            const token = await executeRecaptcha(action);
-            if (!token) { toast.error('Fallo al obtener token reCAPTCHA.'); return null; }
-            return token;
-        } catch (error) {
-            console.error("Error reCAPTCHA:", error);
-            toast.error('Error durante la verificaciÃ³n reCAPTCHA.');
-            return null;
-        }
+        // TODO: Desactiva temporalmente reCAPTCHA para desarrollo
+        return 'dummy-token-dev';
+        
+        // if (!executeRecaptcha) { toast.error('reCAPTCHA no estÃ¡ listo.'); return null; }
+        // try {
+        //     const token = await executeRecaptcha(action);
+        //     if (!token) { toast.error('Fallo al obtener token reCAPTCHA.'); return null; }
+        //     return token;
+        // } catch (error) {
+        //     console.error("Error reCAPTCHA:", error);
+        //     toast.error('Error durante la verificaciÃ³n reCAPTCHA.');
+        //     return null;
+        // }
     };
 
     const checkUserStatusAndRedirect = async (token: string) => {
@@ -372,9 +375,9 @@ const Auth = () => {
     // Si no estÃ¡ autenticado y authLoading es false, se muestra el formulario.
 
     return (
-        <div className="flex flex-col md:flex-row h-auto md:h-screen w-full bg-gradient-to-br from-sky-50 via-blue-50 to-indigo-50 font-nunito antialiased md:overflow-hidden">
+        <div className="flex flex-col md:flex-row min-h-screen md:h-screen w-full bg-gradient-to-br from-sky-50 via-blue-50 to-indigo-50 font-nunito antialiased md:overflow-hidden">
             {/* Panel Izquierdo: IlustraciÃ³n (sin cambios) */}
-            <div className="w-full md:w-1/2 md:flex-1 flex flex-col items-center justify-start pt-10 md:pt-16 p-8 sm:p-12 lg:p-16 order-1 relative bg-transparent md:overflow-y-auto">
+            <div className="w-full md:w-1/2 md:flex-1 flex flex-col items-center justify-start pt-10 md:pt-16 p-8 sm:p-12 lg:p-16 order-1 relative bg-transparent md:overflow-y-auto overflow-y-auto md:max-h-screen">
                 <motion.div initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6, ease: "easeOut" }} className="relative z-0 text-center flex flex-col items-center">
                     <motion.img src="/SVG/login.svg" alt="IlustraciÃ³n Bienestar SENTI" className="w-full max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg xl:max-w-xl mb-6 md:mb-8 select-none pointer-events-none" initial={{ y: 0 }} animate={{ y: [-5, 5, -5] }} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", repeatType: "mirror" }} />
                     <div className="hidden md:block">
@@ -385,7 +388,7 @@ const Auth = () => {
             </div>
 
             {/* Panel Derecho: Formulario (sin cambios estructurales mayores, solo lÃ³gicos internos) */}
-            <div className="w-full md:w-1/2 md:flex-1 flex flex-col justify-center p-8 sm:p-12 lg:p-16 order-2 bg-white overflow-y-auto form-panel-scrollbar-hide relative rounded-t-2xl md:rounded-t-none md:shadow-xl z-10">
+            <div className="w-full md:w-1/2 md:flex-1 flex flex-col justify-center p-8 sm:p-12 lg:p-16 order-2 bg-white overflow-y-auto form-panel-scrollbar-hide relative rounded-t-2xl md:rounded-t-none md:shadow-xl z-10 min-h-screen md:min-h-auto md:max-h-screen">
                  <div className="w-full max-w-md mx-auto">
                     <div className="text-center mb-8 md:mb-10 pt-16 md:pt-0">
                         <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 20, delay: 0.2 }} className="inline-block mb-4">
