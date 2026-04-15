@@ -50,7 +50,7 @@ const InitialAssessmentPage: React.FC = () => {
       }
     };
     loadData();
-  }, [navigate]);
+  }, []);
 
   const handleResponseChange = (questionId: number, score: number) => {
     setResponses((prev) => ({

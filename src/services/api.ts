@@ -1,8 +1,24 @@
 import axios, { AxiosError } from "axios";
-import { Therapy,   UserChallenge, UserChallengesResponse, } from '../types/therapy';   // Importa el tipo Therapy
-import { StartAssessmentParams, AssessmentResponse } from '../types/assessment';
+// Import types from therapy module
+// Import types with type-only imports to avoid runtime conflicts
+import type { Therapy, UserChallenge } from '../types/therapy';
+import type { StartAssessmentParams, AssessmentResponse } from '../types/assessment';
 import { recommendChallenges } from '../utils/challengeRecommender';
-import { PsychologistListResponse, PsychologistPublic, Option } from '../types/psychologist'; // Ajusta la ruta
+import type { PsychologistListResponse, PsychologistPublic, Option } from '../types/psychologist';
+
+// Local type definitions for types that might conflict with imports
+interface LocalChallengeInstance {
+  id: number;
+  title: string;
+  description: string;
+  completed: boolean;
+  // Add other properties as needed
+}
+
+interface LocalUserChallengesResponse {
+  challenges: LocalChallengeInstance[];
+  total: number;
+}
 
 // Configuración base de Axios para el backend principal
 const api = axios.create({
@@ -11,20 +27,25 @@ const api = axios.create({
   timeout: 30000,
 });
 
-// Interceptor de solicitud para agregar el token JWT
+// Request interceptor to add JWT token
 api.interceptors.request.use(
   async (config) => {
     const token = localStorage.getItem("authToken");
     if (token) {
+      config.headers = config.headers || {};
       config.headers.Authorization = `Bearer ${token}`;
-      console.log('URL original pasada a axios:', config.url);
-      console.log('Base URL:', config.baseURL);
-      console.log('URL completa:', config.baseURL + config.url);
-      console.log(`Token enviado en solicitud a ${config.url}: ${token}`);
+      if (process.env.NODE_ENV === 'development') {
+        console.log('URL original pasada a axios:', config.url);
+        console.log('Base URL:', config.baseURL);
+        console.log('URL completa:', config.baseURL + (config.url || ''));
+      }
     }
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => {
+    console.error('Request interceptor error:', error);
+    return Promise.reject(error);
+  }
 );
 
 // Interceptor de respuesta para manejar errores 401 y refresco de token
@@ -120,11 +141,12 @@ export const login = async (email: string, password: string) => {
     const { access, refresh } = response.data;
     localStorage.setItem("authToken", access);
     localStorage.setItem("refreshToken", refresh);
-    console.log("Login exitoso, tokens guardados:", { access, refresh });
+    if (process.env.NODE_ENV === 'development') {
+      console.log("Login exitoso, tokens guardados");
+    }
     return response.data;
   } catch (error) {
-    console.error("Error en login:", error.response?.data || error.message);
-    throw error;
+    return handleApiError(error, 'login');
   }
 };
 
@@ -152,14 +174,26 @@ export const enviarTokenAlBackend = async (additionalData = {}) => {
 //CONTEXTO DE TERAPIA
 // Define el tipo de retorno explícitamente
 // api.ts (versión corregida)
+// Helper function to handle API errors with proper typing
+const handleApiError = (error: unknown, context: string): never => {
+  if (error instanceof AxiosError) {
+    const errorMessage = error.response?.data?.error || error.message || 'Error desconocido';
+    console.error(`Error en ${context}:`, errorMessage);
+    throw new Error(errorMessage);
+  }
+  if (error instanceof Error) {
+    console.error(`Error en ${context}:`, error.message);
+    throw error;
+  }
+  throw new Error(`Error inesperado en ${context}`);
+};
+
 export const fetchUserTherapies = async (): Promise<Therapy[]> => {
   try {
     const response = await api.get<Therapy[]>('/api/terapias/');
     return response.data || [];
-  } catch (error: any) {
-    console.error("Error fetching user therapies:", error.response?.data || error.message);
-    const errorMessage = error.response?.data?.error || "No se pudieron cargar las terapias.";
-    throw new Error(errorMessage);
+  } catch (error) {
+    return handleApiError(error, 'fetchUserTherapies');
   }
 };
 
@@ -523,22 +557,117 @@ export interface TherapyDetails {
 }
 export interface TherapyMember {
   id: number;
-  email: string; // O 'nombre' si lo prefieres y está disponible
-  // assessment_completed?: boolean; // Opcional si lo añades en el backend
+  email: string;
+  nombre?: string;
+  es_lider?: boolean;
 }
 
-export const submitInitialAssessment = async (data) => {
-  console.log('Datos enviados:', JSON.stringify(data, null, 2));
-  console.log('URL definida:', '/api/initial-assessment/');
-  console.log('Base URL:', api.defaults.baseURL);
-  console.log('URL completa esperada:', api.defaults.baseURL + '/api/initial-assessment/');
+// Common types used across the application
+export interface DayEntries {
+  date: string;
+  dominant_emotion: string | null;
+  entries: Array<{
+    id: number;
+    title: string;
+    content: string;
+    day_name: string;
+    is_empty: boolean;
+    emotion?: string;
+    conversations?: any[];
+  }>;
+}
+
+interface CalendarDay {
+  date: string;
+  has_entry: boolean;
+  is_empty: boolean;
+}
+
+interface DiagnosisData {
+  support_choice: 'personal';
+  therapyType?: string;
+  diagnosis?: string;
+  severity?: 'low' | 'moderate' | 'high';
+  metrics?: { label: string; score: number }[];
+  recommendations?: string[];
+  sessionsNeeded?: number | string;
+  tipoTerapia?: 'individual';
+  terapiaId?: number;
+  [key: string]: any;
+}
+
+interface AssessmentPayload {
+  responses: {
+    support_choice?: 'personal' | 'couple' | 'family';
+    [key: string]: any;
+  };
+  [key: string]: any;
+}
+
+export const submitInitialAssessment = async (data: AssessmentPayload): Promise<DiagnosisData> => {
+  console.group('submitInitialAssessment - Request');
+  console.log('Payload:', JSON.stringify(data, null, 2));
+  
   try {
-    const response = await api.post('/api/initial-assessment/', data);
-    console.log('Respuesta del servidor:', response.data);
-    return response.data;
-  } catch (error) {
-    console.error('Error enviando evaluación inicial:', error.response?.data || error.message);
-    throw error;
+    const response = await api.post<DiagnosisData>('/api/initial-assessment/', data);
+    
+    console.group('submitInitialAssessment - Response');
+    console.log('Response status:', response.status);
+    console.log('Response headers:', response.headers);
+    console.log('Response data:', response.data);
+    
+    // Extract therapy ID from various possible fields
+    const responseData = response.data || {};
+    const possibleIdFields = [
+      'terapiaId', 'terapia_id', 'id', 'therapyId', 'therapy_id',
+      'data.terapiaId', 'data.terapia_id', 'data.id', 'data.therapyId', 'data.therapy_id'
+    ];
+    
+    let terapiaId: number | undefined;
+    for (const field of possibleIdFields) {
+      const value = field.split('.').reduce((obj, key) => obj?.[key], responseData);
+      if (value && !isNaN(Number(value))) {
+        terapiaId = Number(value);
+        console.log(`Found terapiaId in ${field}:`, terapiaId);
+        break;
+      }
+    }
+    
+    // Create enhanced response with the found ID
+    const enhancedResponse: DiagnosisData = {
+      ...responseData,
+      terapiaId: terapiaId || responseData.terapiaId
+    };
+    
+    if (!enhancedResponse.terapiaId) {
+      console.warn('No therapy ID found in response. Available fields:', Object.keys(responseData).join(', '));
+    } else {
+      console.log('Using terapiaId:', enhancedResponse.terapiaId);
+    }
+    
+    console.groupEnd(); // End response group
+    console.groupEnd(); // End request group
+    
+    return enhancedResponse;
+  } catch (error: any) {
+    console.error('Error in submitInitialAssessment:', {
+      message: error.message,
+      response: error.response?.data,
+      status: error.response?.status,
+      headers: error.response?.headers,
+      config: {
+        url: error.config?.url,
+        method: error.config?.method,
+        data: error.config?.data
+      }
+    });
+    
+    // Re-throw with more context
+    const errorMessage = error.response?.data?.error || error.message || 'Error submitting assessment';
+    const statusCode = error.response?.status;
+    const errorWithContext = new Error(`Assessment submission failed: ${errorMessage} (${statusCode || 'no status'})`);
+    errorWithContext.name = 'AssessmentError';
+    throw errorWithContext;
   }
 };
 
@@ -600,18 +729,26 @@ export const startAssessment = async (params: StartAssessmentParams): Promise<an
     console.log('Respuesta del servidor:', response.data);
     return response.data;
   } catch (error: any) {
-    console.error('Error enviando evaluación inicial:', error.response?.data || error.message);
-    throw new Error(error.response?.data?.error || 'Error al enviar la evaluación');
+    return handleApiError(error, 'startAssessment');
   }
 };
 
-export const createWellnessGoal = async (goalData: { title: string; progress?: number; color?: string; icon?: string; target_progress?: number }) => {
+interface RegisterData {
+  email: string;
+  password: string;
+  first_name: string;
+  last_name: string;
+}
+
+export const register = async (userData: RegisterData) => {
   try {
-    const response = await api.post("/api/create-goal/", goalData);
+    const response = await api.post("/api/register/", userData);
+    if (process.env.NODE_ENV === 'development') {
+      console.log("Registro exitoso");
+    }
     return response.data;
   } catch (error) {
-    console.error("Error creando objetivo de bienestar:", error.response?.data || error.message);
-    throw error;
+    return handleApiError(error, 'register');
   }
 };
 
@@ -795,25 +932,41 @@ export const sendChatMessage = async (eventId: string, message: string, recipien
   }
 };
 
-export const getChatMessages = async (eventId: string) => {
+interface ChatMessage {
+  id: number;
+  sender: number;
+  sender_name: string;
+  content: string;
+  timestamp: string;
+  is_deleted: boolean;
+}
+
+export const getChatMessages = async (eventId: string): Promise<{ messages: ChatMessage[] }> => {
   try {
     const response = await api.get(`/meet/chat/get/${eventId}/`);
-    console.log("Mensajes de chat obtenidos:", response.data);
+    if (process.env.NODE_ENV === 'development') {
+      console.log("Mensajes de chat obtenidos:", response.data);
+    }
     return response.data;
   } catch (error) {
-    console.error("Error obteniendo mensajes de chat:", error.response?.data || error.message);
-    throw error;
+    return handleApiError(error, 'getChatMessages');
   }
 };
 
-export const deleteChatMessage = async (eventId: string, messageId: number) => {
+interface DeleteMessageResponse {
+  success: boolean;
+  message: string;
+}
+
+export const deleteChatMessage = async (eventId: string, messageId: number): Promise<DeleteMessageResponse> => {
   try {
     const response = await api.post(`/meet/chat/delete/${eventId}/${messageId}/`);
-    console.log("Mensaje eliminado:", response.data);
+    if (process.env.NODE_ENV === 'development') {
+      console.log("Mensaje eliminado:", response.data);
+    }
     return response.data;
   } catch (error) {
-    console.error("Error eliminando mensaje:", error.response?.data || error.message);
-    throw error;
+    return handleApiError(error, 'deleteChatMessage');
   }
 };
 
@@ -1044,6 +1197,8 @@ export const generateInvitation = async (terapiaId: number) => {
     throw error;
   }
 };
+// Exportación adicional para compatibilidad con PublicProfile.tsx
+export const generateInvitationLink = generateInvitation;
 
 export const joinTherapy = async (data: { token: string, rol?: string }) => {
   try {
@@ -1175,13 +1330,62 @@ export const fetchPublicPlant = async (terapiaId: number) => {
 // --- Añade esta nueva función ---
 export const selectPlant = async (terapiaId: number, plantType: string) => {
   try {
-    // La instancia 'api' debería manejar automáticamente la URL base y el token (si está configurada con interceptores)
-    const response = await api.post(`/api/terapia/${terapiaId}/plant/`, { plant_type: plantType });
-    console.log('Planta seleccionada (servicio API):', response.data);
-    return response.data; // Devuelve los datos de la planta creada/actualizada
-  } catch (error: any) { // Especificar 'any' o un tipo de error más específico si usas Axios
-    console.error('Error seleccionando planta (servicio API):', error.response?.data || error.message);
-    // Relanzar el error para que el componente pueda mostrar un toast adecuado
+    if (!terapiaId || !plantType) {
+      const error = new Error('Faltan parámetros requeridos: terapiaId y plantType son obligatorios');
+      console.error('Error en selectPlant:', error.message, { terapiaId, plantType });
+      throw error;
+    }
+
+    console.log('Enviando selección de planta:', { terapiaId, plantType });
+    const response = await api.post(`/api/terapia/${terapiaId}/plant/`, { 
+      plant_type: plantType 
+    });
+    
+    console.log('Respuesta de selección de planta exitosa:', response.data);
+    return response.data;
+    
+  } catch (error: any) {
+    const errorDetails = {
+      message: error.message,
+      status: error.response?.status,
+      data: error.response?.data,
+      config: {
+        url: error.config?.url,
+        method: error.config?.method,
+        data: error.config?.data,
+      },
+    };
+    
+    console.error('Error detallado al seleccionar planta:', errorDetails);
+    
+    // Lanzar un error más descriptivo
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.detail || 
+                        'Error al seleccionar la planta. Por favor, inténtalo de nuevo.';
+    
+    const customError = new Error(errorMessage);
+    (customError as any).response = error.response;
+    throw customError;
+  }
+};
+
+
+
+
+
+
+
+
+/**
+ * Sale de una terapia grupal (no individual).
+ * @param terapiaId - ID de la terapia grupal.
+ * @returns Promesa con el mensaje de éxito.
+ */
+export const leaveTherapy = async (terapiaId: number): Promise<{ message: string }> => {
+  try {
+    const response = await api.post(`/api/terapias/${terapiaId}/salir/`);
+    return response.data;
+  } catch (error) {
     throw error;
   }
 };
@@ -1189,6 +1393,15 @@ export const selectPlant = async (terapiaId: number, plantType: string) => {
 
 
 
+
+
+
+
+
+
+
+
+// ... resto del código de api.ts ...
 // *** NUEVO: Tipo para la respuesta de /meditation-step ***
 export interface MeditationStepResponse {
   audioBlob: Blob;
@@ -1702,29 +1915,6 @@ end_time: string; // 'HH:MM' o 'HH:MM:SS'
 
 
 /// === Funciones para Chat (Actualizadas para ChatPage.tsx) ===
-export interface TherapyDetails {
-  id: number;
-  tipo: 'individual' | 'pareja' | 'familiar';
-  nombre_familia?: string;
-  combined_diagnosis?: string;
-  miembros: {
-    id: number;
-    email: string;
-    nombre?: string; // Añade nombre si lo envías desde el backend
-    es_lider?: boolean; // Añade si es relevante
-  }[];
-  limite_miembros: number;
-  completed_assessments_count: number;
-  herramientas?: {
-    diario?: boolean;
-    progreso_personal?: boolean;
-    ejercicios_pareja?: boolean;
-    actividades_familiares?: boolean;
-    mood_compartido?: boolean;
-  };
-  chat_habilitado: boolean; // Propiedad requerida por ChatPage.tsx
-  es_lider?: boolean; // Necesario para la lógica de borrar mensajes en ChatPage.tsx
-}
 
 // Interfaz para los Mensajes del Chat (asegúrate que coincida con tu MessageSerializer)
 export interface Message {
@@ -2177,11 +2367,9 @@ export interface Therapy {
   fecha_creacion: string;
   miembros_count: number;
   limite_miembros: number;
-  es_lider: boolean;
   miembros: {
     id: number;
     nombre: string;
-    es_lider: boolean;
   }[];
   chat_habilitado?: boolean; // Opcional, para compatibilidad con fetchTherapies
 }

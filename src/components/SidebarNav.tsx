@@ -52,7 +52,7 @@ const SidebarNav: React.FC<SidebarNavProps> = ({ isOpen, onToggle }) => {
     { path: '/dashboard', icon: Home, tooltip: 'Dashboard' },
     { path: '/dashboard/calendar', icon: Calendar, tooltip: 'Calendario' },
     { path: '/dashboard/therapy', icon: Brain, tooltip: 'Terapia' },
-    { path: '/dashboard/community', icon: Users, tooltip: 'Comunidad' },
+    { path: '/dashboard/marketplace', icon: Users, tooltip: 'marketplace' },
   ];
 
   const isActivePath = (path: string) => {

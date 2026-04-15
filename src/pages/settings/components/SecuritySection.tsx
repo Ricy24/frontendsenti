@@ -1,7 +1,7 @@
 // frontend/src/pages/settings/components/SecuritySection.tsx
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { updatePassword } from '@/services/api';
+import { updatePassword } from '../api';
 import toast from 'react-hot-toast';
 
 interface SecuritySectionProps {

@@ -31,6 +31,7 @@ const AuthenticationContext = createContext<AuthContextType | undefined>(undefin
 export function AuthenticationProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true); // Inicia en true para la carga inicial
+  const [isLoggingOut, setIsLoggingOut] = useState(false); // Prevenir logout múltiple
 
   const fetchAndSetUser = useCallback(async (token: string): Promise<User | null> => {
     setLoading(true);
@@ -71,8 +72,15 @@ export function AuthenticationProvider({ children }: { children: React.ReactNode
   }, [checkAuthStatus]); // Se ejecuta al montar y si checkAuthStatus cambia (no debería)
 
   const logout = useCallback(async (redirectTo = "/auth") => {
+    // Prevenir multiple logout calls
+    if (isLoggingOut) {
+      console.warn("AuthenticationProvider: Logout ya en progreso, ignorando llamada adicional");
+      return;
+    }
+    
+    setIsLoggingOut(true);
     console.log("AuthenticationProvider: Ejecutando logout...");
-    setLoading(true); // Opcional, depende si quieres mostrar un loader durante el logout
+    setLoading(true);
 
     const refreshToken = localStorage.getItem('refreshToken');
     if (refreshToken) {
@@ -88,15 +96,18 @@ export function AuthenticationProvider({ children }: { children: React.ReactNode
 
     localStorage.removeItem('authToken');
     localStorage.removeItem('refreshToken');
+    localStorage.removeItem('terapiaId');
     setUser(null);
     setLoading(false);
-    // La redirección ahora es un poco más segura si el componente que llama
-    // a logout es el responsable. Pero si se llama desde el contexto, esto es necesario.
-    // Solo redirigir si no estamos ya en la página de destino para evitar bucles.
+    setIsLoggingOut(false);
+    
+    // Redirigir después de actualizar el estado
     if (window.location.pathname !== redirectTo) {
-        window.location.href = redirectTo; // Redirección simple, o usa useNavigate si el contexto está dentro de <Router>
+      setTimeout(() => {
+        window.location.href = redirectTo;
+      }, 100);
     }
-  }, []);
+  }, [isLoggingOut]);
 
   // isAuthenticated se calcula basado en si 'user' tiene datos y no estamos cargando.
   // Es importante que 'loading' sea false para que isAuthenticated sea true.

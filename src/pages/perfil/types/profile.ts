@@ -4,7 +4,6 @@ export interface UserPost {
     created_at: string;
     likes: number;
     comments_count: number;
-    group_name?: string;
     type?: 'created' | 'shared' | 'liked';
     original_author?: string;
     author_name?: string;
@@ -15,7 +14,6 @@ export interface UserPost {
     author_username: string;
     content_excerpt: string;
     created_at: string;
-    group_name?: string;
     likes: number;
   }
   

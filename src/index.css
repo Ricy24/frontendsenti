@@ -50,23 +50,26 @@
 /* === ESTILOS BASE HTML Y BODY === */
 @layer base {
   html {
-    height: 100%; /* Ocupa toda la altura disponible */
-    /* Alternativa para iOS si es necesario: height: -webkit-fill-available; */
-    overflow-x: hidden; /* Previene scroll horizontal no deseado en la página */
-    -webkit-overflow-scrolling: touch; /* Scroll suave en iOS */
-    /* No 'overflow: hidden' o 'overflow-y: hidden' aquí */
+    height: 100%;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #root {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
   }
 
   body {
     @apply bg-background text-text-primary;
     margin: 0;
-    min-height: 100%; /* Permite que el body crezca con el contenido */
-    /* Alternativa para iOS si es necesario: min-height: -webkit-fill-available; */
+    padding: 0;
     width: 100%;
-    overflow-x: hidden; /* Previene scroll horizontal no deseado en el body */
-    overflow-y: auto;   /* PERMITE EL SCROLL VERTICAL PRINCIPAL */
-    overscroll-behavior-y: none; /* Opcional: previene "pull-to-refresh" en algunos navegadores */
-    -webkit-overflow-scrolling: touch; /* Scroll suave en iOS */
+    height: 100%;
+    overflow: hidden;
+    position: relative;
   }
 }
 

@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Users, Clipboard, Star } from 'lucide-react';
-import { inviteFriend, InvitedUserRecord, RewardRecord } from '@/services/api';
+import { inviteFriend, InvitedUserRecord, RewardRecord } from '../api';
 import toast from 'react-hot-toast';
 
 interface CommunityRewardsSectionProps {

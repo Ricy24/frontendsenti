@@ -5,8 +5,9 @@ import {
     Calendar as CalendarIcon, Briefcase, Award, Languages, CheckSquare, Image as ImageIcon, Loader2, Info, Users, Clock
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { toast } from 'react-toastify'; // Asumiendo react-toastify, ajusta si usas react-hot-toast
+import { toast } from 'react-toastify';
 import { AxiosError } from 'axios';
+import EditPsychologistProfileModal from './EditPsychologistProfileModal';
 
 // === Servicios API (sin cambios) ===
 import api, {
@@ -27,7 +28,14 @@ import ChatComponent from '../components/Chat/ChatComponent';
 import SessionCompletedChallenges from './SessionCompleted'; // Ajusta la ruta si es necesario
 import Modal from './moda'; // <-- NECESITAS UN COMPONENTE MODAL AQUÍ
 
-// --- Tipos (sin cambios) ---
+// --- Tipos ---
+interface TherapyMember {
+    id: number;
+    nombre: string;
+    es_lider: boolean;
+    is_psychologist?: boolean; // Add this line to match the expected type
+}
+
 interface PsychologistCalendarEvent {
     id: string;
     title: string;
@@ -68,7 +76,7 @@ interface PsychologistProfileData {
     languages: { id: number; name: string }[];
 }
 interface Option { id: number; name: string; }
-interface TherapyMember { id: number; nombre: string; es_lider: boolean; }
+
 
 // --- Componentes Reutilizables (Sin cambios) ---
 const InputField = React.memo(({ id, label, error, icon: Icon, ...props }: any) => (
@@ -107,7 +115,8 @@ const CheckboxGroup = React.memo(({ label, name, options, selectedValues, onChan
 
 const PsychologistDashboard = () => {
     // --- Estados (Se añade selectedEventIdForChallenges) ---
-    const [psychologistUser, setPsychologistUser] = useState<PsychologistUserData | null>(null);
+    const [user, setUser] = useState<PsychologistUserData | null>(null);
+    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [psychologistProfile, setPsychologistProfile] = useState<PsychologistProfileData | null>(null);
     const [patientsList, setPatientsList] = useState<Patient[]>([]);
     const [appointments, setAppointments] = useState<PsychologistCalendarEvent[]>([]);
@@ -160,7 +169,7 @@ const PsychologistDashboard = () => {
                     getPsychologistPatients()
                 ]);
 
-                setPsychologistUser(userInfoRes);
+                setUser(userInfoRes);
                 setPsychologistProfile(profileRes);
                 setEditProfilePicPreview(getFullImageUrl(userInfoRes.profile_pic));
                 setSpecialtyOptions(specialtiesRes);
@@ -189,7 +198,7 @@ const PsychologistDashboard = () => {
                  else if (err.response?.config?.url?.includes('my-patients')) specificError = "No se pudieron cargar los pacientes.";
                  else if (err.response?.config?.url?.includes('profile/me')) specificError = "No se pudo cargar el perfil.";
                  setError(`No se pudieron cargar los datos: ${specificError} (${err.message || ''})`);
-                 setPsychologistUser(null);
+                 setUser(null);
                  setPsychologistProfile(null);
                  setAppointments([]);
                  setPatientsList([]);
@@ -208,8 +217,8 @@ const PsychologistDashboard = () => {
                     console.warn("getTherapyDetails no está implementado, usando datos simulados.");
                     const appointment = appointments.find(a => a.id === activeChat);
                     const members = [
-                        { id: currentUserId, nombre: psychologistUser?.nombre || 'Psicóloga', es_lider: true },
-                        ...(appointment?.patient ? [{ id: appointment.patient.id, nombre: appointment.patient.nombre, es_lider: false }] : [])
+                        { id: currentUserId, nombre: user?.nombre || 'Psicóloga' },
+                        ...(appointment?.patient ? [{ id: appointment.patient.id, nombre: appointment.patient.nombre }] : [])
                     ];
                     setChatMembers(members);
                     setIsGroupTherapy(members.length > 2);
@@ -223,15 +232,15 @@ const PsychologistDashboard = () => {
          } else {
              setChatMembers([]); setIsGroupTherapy(false);
          }
-     }, [activeChat, currentUserId, psychologistUser, appointments]); // Añadido 'appointments' como dependencia
+     }, [activeChat, currentUserId, user, appointments]); // Añadido 'appointments' como dependencia
 
     // --- Handlers Edición Perfil (Sin cambios) ---
     const handleEditToggle = useCallback(() => {
-        if (!psychologistUser || !psychologistProfile) return;
+        if (!user || !psychologistProfile) return;
         if (!isEditing) {
             setEditFormData({
-                nombre: psychologistUser.nombre, telefono: psychologistUser.telefono || '',
-                country: psychologistUser.country || '', gender: psychologistUser.gender || '',
+                nombre: user.nombre, telefono: user.telefono || '',
+                country: user.country || '', gender: user.gender || '',
                 bio: psychologistProfile.bio || '', years_experience: psychologistProfile.years_experience ?? 0,
                 therapeutic_approach: psychologistProfile.therapeutic_approach || '',
                 offers_free_30min_session: psychologistProfile.offers_free_30min_session || false,
@@ -239,11 +248,11 @@ const PsychologistDashboard = () => {
             setEditSelectedSpecialties(psychologistProfile.specialties?.map(s => s.id.toString()) || []);
             setEditSelectedLanguages(psychologistProfile.languages?.map(l => l.id.toString()) || []);
             setEditProfilePicFile(null);
-            setEditProfilePicPreview(getFullImageUrl(psychologistUser.profile_pic));
+            setEditProfilePicPreview(getFullImageUrl(user.profile_pic));
             setErrors({});
         }
         setIsEditing(!isEditing);
-    }, [isEditing, psychologistUser, psychologistProfile, getFullImageUrl]);
+    }, [isEditing, user, psychologistProfile, getFullImageUrl]);
 
     const handleInputChange = useCallback((e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         const { name, value, type } = e.target;
@@ -268,7 +277,7 @@ const PsychologistDashboard = () => {
         if (file) {
             if (file.size > 5 * 1024 * 1024) { // Max 5MB
                 setErrors(prev => ({ ...prev, profile_pic: 'La imagen es demasiado grande (máx 5MB).' }));
-                setEditProfilePicFile(null); setEditProfilePicPreview(getFullImageUrl(psychologistUser?.profile_pic));
+                setEditProfilePicFile(null); setEditProfilePicPreview(getFullImageUrl(user?.profile_pic));
                 e.target.value = ''; return;
             }
             setEditProfilePicFile(file);
@@ -277,13 +286,13 @@ const PsychologistDashboard = () => {
             reader.readAsDataURL(file);
             setErrors((prev) => ({ ...prev, profile_pic: undefined }));
         } else {
-            setEditProfilePicFile(null); setEditProfilePicPreview(getFullImageUrl(psychologistUser?.profile_pic));
+            setEditProfilePicFile(null); setEditProfilePicPreview(getFullImageUrl(user?.profile_pic));
         }
-    }, [psychologistUser, getFullImageUrl]);
+    }, [user, getFullImageUrl]);
 
      const handleProfileUpdate = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        if (!psychologistUser || !psychologistProfile) return;
+        if (!user || !psychologistProfile) return;
         setLoading(true); setErrors({});
         const formData = new FormData();
 
@@ -299,10 +308,10 @@ const PsychologistDashboard = () => {
             }
         };
 
-        appendIfChanged('nombre', editFormData.nombre, psychologistUser.nombre);
-        appendIfChanged('telefono', editFormData.telefono, psychologistUser.telefono || '');
-        appendIfChanged('country', editFormData.country, psychologistUser.country || '');
-        appendIfChanged('gender', editFormData.gender, psychologistUser.gender || '');
+        appendIfChanged('nombre', editFormData.nombre, user.nombre);
+        appendIfChanged('telefono', editFormData.telefono, user.telefono || '');
+        appendIfChanged('country', editFormData.country, user.country || '');
+        appendIfChanged('gender', editFormData.gender, user.gender || '');
         appendIfChanged('bio', editFormData.bio, psychologistProfile.bio || '');
         const yearsExpNum = Number(editFormData.years_experience);
         appendIfChanged('years_experience', isNaN(yearsExpNum) ? 0 : yearsExpNum, psychologistProfile.years_experience ?? 0);
@@ -323,7 +332,7 @@ const PsychologistDashboard = () => {
 
         try {
             const updatedData = await updatePsychologistProfile(formData);
-            setPsychologistUser({
+            setUser({
                  id: updatedData.profile.id, nombre: updatedData.profile.nombre, email: updatedData.profile.email,
                  profile_pic: updatedData.profile.profile_pic, telefono: updatedData.profile.telefono,
                  country: updatedData.profile.country, gender: updatedData.profile.gender,
@@ -367,13 +376,84 @@ const PsychologistDashboard = () => {
     const handleCloseChat = () => { setActiveChat(null); setChatOpen(false); };
     const handleError = (errorMessage: string) => { console.error("Error en componente Chat:", errorMessage); toast.error(`Error en el chat: ${errorMessage}`); };
 
+    // Función para manejar la actualización exitosa del perfil
+    const handleProfileUpdated = async (updatedUser: PsychologistUserData, updatedProfile: PsychologistProfileData) => {
+        try {
+            if (!updatedUser) {
+                console.error('Error: updatedUser is undefined');
+                return;
+            }
+
+            // Actualizar el estado local con los nuevos datos
+            setUser(prevUser => {
+                // Si no hay usuario previo, crear uno con valores por defecto
+                if (!prevUser) {
+                    const baseUser: PsychologistUserData = {
+                        id: 0,
+                        nombre: '',
+                        email: '',
+                        profile_pic: null,
+                        telefono: '',
+                        country: '',
+                        gender: ''
+                    };
+                    
+                    // Combinar con los datos actualizados
+                    return {
+                        ...baseUser,
+                        ...updatedUser,
+                        profile_pic: updatedUser.profile_pic ?? null
+                    };
+                }
+                
+                // Si hay un usuario previo, actualizarlo con los nuevos datos
+                return {
+                    ...prevUser,
+                    ...updatedUser,
+                    // Asegurar que profile_pic nunca sea undefined
+                    profile_pic: updatedUser.profile_pic ?? prevUser.profile_pic ?? null
+                };
+            });
+            
+            // Actualizar el perfil del psicólogo
+            setPsychologistProfile(prevProfile => ({
+                ...(prevProfile || {}),
+                ...(updatedProfile || {})
+            }));
+
+            // Mostrar mensaje de éxito
+            toast.success('Perfil actualizado correctamente', {
+                position: 'top-right',
+                autoClose: 3000,
+                hideProgressBar: false,
+                closeOnClick: true,
+                pauseOnHover: true,
+                draggable: true,
+            });
+        } catch (error) {
+            console.error('Error updating profile state:', error);
+            toast.error('Error al actualizar el perfil', {
+                position: 'top-right',
+                autoClose: 3000,
+                hideProgressBar: false,
+                closeOnClick: true,
+                pauseOnHover: true,
+                draggable: true,
+            });
+        }
+    };
+
+    // Función para abrir/cerrar el modal de edición
+    const toggleEditModal = () => {
+        setIsEditModalOpen(!isEditModalOpen);
+    };
 
     // --- Renderizado ---
-    if (loading && !psychologistUser) return ( <div className="flex items-center justify-center h-screen bg-gradient-to-br from-teal-50 to-blue-50"> <Loader2 className="w-12 h-12 text-teal-600 animate-spin" /> <p className="ml-4 text-gray-600">Cargando datos...</p> </div> );
-    if (error && !psychologistUser) return ( <div className="flex items-center justify-center h-screen bg-red-50"> <div className="text-center p-8 bg-white rounded-lg shadow-md max-w-md"> <X className="w-12 h-12 text-red-500 mx-auto mb-4"/> <h2 className="text-xl font-semibold text-red-700 mb-2">Error al Cargar Datos</h2> <p className="text-gray-600">{error}</p> <button onClick={() => window.location.reload()} className="mt-6 px-5 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-opacity-50 transition-colors"> Intentar de nuevo </button> </div> </div> );
-    if (!loading && (!psychologistUser || !psychologistProfile)) return ( <div className="flex items-center justify-center h-screen bg-yellow-50"> <div className="text-center p-8 bg-white rounded-lg shadow-md max-w-md"> <Info className="w-12 h-12 text-yellow-500 mx-auto mb-4"/> <h2 className="text-xl font-semibold text-yellow-700 mb-2">Información Incompleta</h2> <p className="text-gray-600">No se pudo cargar toda la información necesaria. Contacta a soporte.</p> <button onClick={() => window.location.reload()} className="mt-6 px-5 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-opacity-50 transition-colors"> Recargar </button> </div> </div> );
+    if (loading && !user) return ( <div className="flex items-center justify-center h-screen bg-gradient-to-br from-teal-50 to-blue-50"> <Loader2 className="w-12 h-12 text-teal-600 animate-spin" /> <p className="ml-4 text-gray-600">Cargando datos...</p> </div> );
+    if (error && !user) return ( <div className="flex items-center justify-center h-screen bg-red-50"> <div className="text-center p-8 bg-white rounded-lg shadow-md max-w-md"> <X className="w-12 h-12 text-red-500 mx-auto mb-4"/> <h2 className="text-xl font-semibold text-red-700 mb-2">Error al Cargar Datos</h2> <p className="text-gray-600">{error}</p> <button onClick={() => window.location.reload()} className="mt-6 px-5 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-opacity-50 transition-colors"> Intentar de nuevo </button> </div> </div> );
+    if (!loading && (!user || !psychologistProfile)) return ( <div className="flex items-center justify-center h-screen bg-yellow-50"> <div className="text-center p-8 bg-white rounded-lg shadow-md max-w-md"> <Info className="w-12 h-12 text-yellow-500 mx-auto mb-4"/> <h2 className="text-xl font-semibold text-yellow-700 mb-2">Información Incompleta</h2> <p className="text-gray-600">No se pudo cargar toda la información necesaria. Contacta a soporte.</p> <button onClick={() => window.location.reload()} className="mt-6 px-5 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-opacity-50 transition-colors"> Recargar </button> </div> </div> );
 
-    const profilePicUrl = getFullImageUrl(psychologistUser.profile_pic);
+    const profilePicUrl = getFullImageUrl(user.profile_pic);
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-teal-50 via-blue-50 to-indigo-50 p-4 md:p-8 relative">
@@ -383,7 +463,7 @@ const PsychologistDashboard = () => {
             <div className="container mx-auto max-w-7xl">
                 {/* Header */}
                 <header className="text-center mb-10 md:mb-16">
-                  <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-gray-800">¡Bienvenida, {psychologistUser.nombre || 'Psicóloga'}!</h1>
+                  <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-gray-800">¡Bienvenida, {user.nombre || 'Psicóloga'}!</h1>
                   <p className="text-lg text-gray-600 mt-2">Gestiona tu perfil, citas y pacientes.</p>
                 </header>
 
@@ -424,22 +504,22 @@ const PsychologistDashboard = () => {
                                  </motion.form>
                              ) : (
                                  <motion.div key="view-profile" initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }} transition={{ duration: 0.3 }}>
-                                     <button onClick={handleEditToggle} className="absolute top-4 right-4 p-2 text-gray-500 hover:text-teal-600 hover:bg-teal-50 rounded-full transition-colors z-10" aria-label="Editar perfil"> <Edit size={20} /> </button>
+                                     <button onClick={toggleEditModal} className="absolute top-4 right-4 p-2 text-gray-500 hover:text-teal-600 hover:bg-teal-50 rounded-full transition-colors z-10" aria-label="Editar perfil"> <Edit size={20} /> </button>
                                      <div className="text-center mb-6"> {/* Vista Foto y Nombre */}
                                          <img src={profilePicUrl || '/default-avatar.png'} alt="Foto de perfil" className="w-28 h-28 md:w-32 md:h-32 rounded-full mx-auto mb-4 object-cover border-4 border-white shadow-md" onError={(e) => (e.currentTarget.src = '/default-avatar.png')}/>
-                                         <h2 className="text-xl md:text-2xl font-bold text-gray-800">{psychologistUser.nombre}</h2>
-                                         <p className="text-gray-500 text-sm">{psychologistUser.email}</p>
+                                         <h2 className="text-xl md:text-2xl font-bold text-gray-800">{user.nombre}</h2>
+                                         <p className="text-gray-500 text-sm">{user.email}</p>
                                      </div>
                                      <div className="space-y-4 text-sm"> {/* Resto de detalles del perfil */}
                                          {psychologistProfile.bio && (<div> <h4 className="font-semibold text-gray-600 mb-1 flex items-center gap-1.5"><Info size={14}/> Bio</h4> <p className="text-gray-700 bg-gray-50 p-3 rounded-md">{psychologistProfile.bio}</p> </div>)}
                                          <div className="grid grid-cols-2 gap-4">
                                              <div> <h4 className="font-semibold text-gray-600 flex items-center gap-1.5"><Briefcase size={14}/> Exp.</h4> <p className="text-gray-700">{psychologistProfile.years_experience ?? 0} años</p> </div>
-                                             {psychologistUser.telefono && (<div> <h4 className="font-semibold text-gray-600 flex items-center gap-1.5"><Phone size={14}/> Teléfono</h4> <p className="text-gray-700">{psychologistUser.telefono}</p> </div>)}
+                                             {user.telefono && (<div> <h4 className="font-semibold text-gray-600 flex items-center gap-1.5"><Phone size={14}/> Teléfono</h4> <p className="text-gray-700">{user.telefono}</p> </div>)}
                                              {psychologistProfile.therapeutic_approach && (<div> <h4 className="font-semibold text-gray-600 flex items-center gap-1.5"><Award size={14}/> Enfoque</h4> <p className="text-gray-700">{psychologistProfile.therapeutic_approach}</p> </div>)}
                                               <div> <h4 className="font-semibold text-gray-600 flex items-center gap-1.5"><CheckSquare size={14}/> 1ª Gratis</h4> <p className="text-gray-700">{psychologistProfile.offers_free_30min_session ? 'Sí' : 'No'}</p> </div>
                                          </div>
-                                          {psychologistProfile.specialties?.length > 0 && (<div> <h4 className="font-semibold text-gray-600 mb-1 flex items-center gap-1.5"><Award size={14}/> Especialidades</h4> <div className="flex flex-wrap gap-2"> {psychologistProfile.specialties.map(spec => (<span key={spec.id} className="px-2.5 py-0.5 bg-teal-100 text-teal-800 text-xs font-medium rounded-full">{spec.name}</span>))} </div> </div>)}
-                                          {psychologistProfile.languages?.length > 0 && (<div> <h4 className="font-semibold text-gray-600 mb-1 flex items-center gap-1.5"><Languages size={14}/> Idiomas</h4> <div className="flex flex-wrap gap-2"> {psychologistProfile.languages.map(lang => (<span key={lang.id} className="px-2.5 py-0.5 bg-blue-100 text-blue-800 text-xs font-medium rounded-full">{lang.name}</span>))} </div> </div>)}
+                                         {psychologistProfile.specialties?.length > 0 && (<div> <h4 className="font-semibold text-gray-600 mb-1 flex items-center gap-1.5"><Award size={14}/> Especialidades</h4> <div className="flex flex-wrap gap-2"> {psychologistProfile.specialties.map((spec, idx) => (<span key={spec.id ?? idx} className="px-2.5 py-0.5 bg-teal-100 text-teal-800 text-xs font-medium rounded-full">{spec.name}</span>))} </div> </div>)}
+                                         {psychologistProfile.languages?.length > 0 && (<div> <h4 className="font-semibold text-gray-600 mb-1 flex items-center gap-1.5"><Languages size={14}/> Idiomas</h4> <div className="flex flex-wrap gap-2"> {psychologistProfile.languages.map((lang, idx) => (<span key={lang.id ?? idx} className="px-2.5 py-0.5 bg-blue-100 text-blue-800 text-xs font-medium rounded-full">{lang.name}</span>))} </div> </div>)}
                                      </div>
                                  </motion.div>
                              )}
@@ -454,8 +534,8 @@ const PsychologistDashboard = () => {
                           <h2 className="text-2xl font-semibold mb-6 text-gray-800 border-b pb-3 flex items-center gap-2"><Clock size={22}/> Próximas Citas</h2>
                           {appointments.length > 0 ? (
                             <div className="space-y-4 max-h-96 overflow-y-auto pr-2 custom-scrollbar">
-                              {appointments.map((apt) => (
-                                <div key={apt.id} className="p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg shadow-sm border border-blue-100 hover:shadow-md transition-shadow duration-300">
+                              {appointments.map((apt, idx) => (
+                                <div key={apt.id ?? idx} className="p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg shadow-sm border border-blue-100 hover:shadow-md transition-shadow duration-300">
                                   <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
                                     <div className="flex-grow"> {/* Info Cita */}
                                       <h3 className="font-bold text-gray-800">{apt.title}</h3>
@@ -488,8 +568,8 @@ const PsychologistDashboard = () => {
                           <h2 className="text-2xl font-semibold mb-6 text-gray-800 border-b pb-3 flex items-center gap-2"><Users size={22}/> Mis Pacientes ({patientsList.length})</h2>
                           {patientsList.length > 0 ? (
                             <div className="space-y-3 max-h-96 overflow-y-auto pr-2 custom-scrollbar">
-                              {patientsList.map((patient) => (
-                                <Link key={patient.id} to={`/psychologist/patient/${patient.id}`} className="block p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors border border-gray-100">
+                              {patientsList.map((patient, idx) => (
+                                <Link key={patient.id ?? idx} to={`/psychologist/patient/${patient.id}`} className="block p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors border border-gray-100">
                                   <h3 className="font-semibold text-gray-800">{patient.name}</h3>
                                   {patient.next_appointments?.length > 0 ? (
                                     <p className="text-xs text-gray-500 mt-1">Próx. cita: {new Date(patient.next_appointments[0].date).toLocaleDateString('es-ES', { year: 'numeric', month: 'short', day: 'numeric' })}</p>
@@ -503,17 +583,66 @@ const PsychologistDashboard = () => {
                 </div>
             </div> {/* Fin container */}
 
-            {/* Panel de Chat Flotante (Sin cambios) */}
-            {activeChat && psychologistUser && (
-              <div className={`fixed right-4 bottom-0 w-full max-w-md md:w-96 z-30 transition-transform duration-300 ease-out transform ${chatOpen ? 'translate-y-0' : 'translate-y-[calc(100%-4rem)] shadow-lg'}`}>
-                <div className="bg-teal-600 text-white p-3 rounded-t-lg flex justify-between items-center cursor-pointer shadow-md" onClick={() => setChatOpen(!chatOpen)}>
-                  <div className="flex items-center gap-2"> <MessageCircle size={20} /> <h3 className="font-semibold text-sm"> {isGroupTherapy ? 'Chat Grupal' : chatMembers.find(m => m.id !== psychologistUser.id)?.nombre || 'Chat Paciente'} </h3> </div>
-                  <div className="flex items-center gap-2"> <button onClick={(e) => { e.stopPropagation(); setChatOpen(!chatOpen); }} className="hover:bg-teal-700 p-1 rounded-full"> {chatOpen ? <ChevronDown size={20} /> : <ChevronUp size={20} />} </button> {chatOpen && (<button onClick={(e) => { e.stopPropagation(); handleCloseChat(); }} className="hover:bg-teal-700 p-1 rounded-full"> <X size={18} /> </button>)} </div>
+            {/* Modal de edición de perfil */}
+            {user && psychologistProfile && (
+                <EditPsychologistProfileModal
+                    isOpen={isEditModalOpen}
+                    onClose={toggleEditModal}
+                    user={user}
+                    profile={psychologistProfile}
+                    specialties={specialtyOptions}
+                    languages={languageOptions}
+                    onProfileUpdated={handleProfileUpdated}
+                />
+            )}
+
+            {/* Panel de Chat Flotante */}
+            {activeChat && user && psychologistProfile && (
+                <div className={`fixed right-4 bottom-0 w-full max-w-md md:w-96 z-30 transition-transform duration-300 ease-out ${chatOpen ? 'translate-y-0' : 'translate-y-[calc(100%-4rem)] shadow-lg'}`}>
+                    <div className="bg-teal-600 text-white p-3 rounded-t-lg flex justify-between items-center cursor-pointer shadow-md" onClick={() => setChatOpen(!chatOpen)}>
+                        <div className="flex items-center gap-2">
+                            <MessageCircle size={20} />
+                            <h3 className="font-semibold text-sm">
+                                {isGroupTherapy ? 'Chat Grupal' : chatMembers.find(m => m.id !== user?.id)?.nombre || 'Chat Paciente'}
+                            </h3>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <button 
+                                onClick={(e) => { e.stopPropagation(); setChatOpen(!chatOpen); }} 
+                                className="hover:bg-teal-700 p-1 rounded-full"
+                            >
+                                {chatOpen ? <ChevronDown size={20} /> : <ChevronUp size={20} />}
+                            </button>
+                            {chatOpen && (
+                                <button 
+                                    onClick={(e) => { e.stopPropagation(); handleCloseChat(); }} 
+                                    className="hover:bg-teal-700 p-1 rounded-full"
+                                >
+                                    <X size={18} />
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                    <div className={`bg-white border border-gray-300 border-t-0 rounded-b-lg overflow-hidden transition-all duration-300 ease-out ${chatOpen ? 'max-h-[450px] p-4 shadow-xl' : 'max-h-0 p-0 border-0'}`}>
+                        {chatOpen && (
+                            chatMembers.length > 0 ? (
+                                <ChatComponent 
+                                    eventId={activeChat} 
+                                    therapyMembers={chatMembers.map(m => ({
+                                        ...m,
+                                        is_psychologist: m.id === user.id
+                                    }))} 
+                                    isGroupTherapy={isGroupTherapy} 
+                                    currentUserId={user.id} 
+                                    onError={handleError} 
+                                    maxHeight="380px" 
+                                />
+                            ) : (
+                                <div className="text-center py-4 text-gray-500">Cargando chat...</div>
+                            )
+                        )}
+                    </div>
                 </div>
-                <div className={`bg-white border border-gray-300 border-t-0 rounded-b-lg overflow-hidden transition-all duration-300 ease-out ${chatOpen ? 'max-h-[450px] p-4 shadow-xl' : 'max-h-0 p-0 border-0'}`}>
-                  {chatOpen && ( chatMembers.length > 0 ? ( <ChatComponent eventId={activeChat} therapyMembers={chatMembers} isGroupTherapy={isGroupTherapy} currentUserId={psychologistUser.id} onError={handleError} maxHeight="380px" /> ) : (<div className="text-center py-4 text-gray-500">Cargando chat...</div>) )}
-                </div>
-              </div>
             )}
 
             {/* === MODAL PARA MOSTRAR RETOS COMPLETADOS === */}

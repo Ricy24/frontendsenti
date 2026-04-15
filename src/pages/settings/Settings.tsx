@@ -6,11 +6,15 @@ import {
   fetchUserRewards,
   fetchInvitedUsers,
   getPaymentHistory,
+  UserProfile,
+  Purchase,
   RewardRecord,
   InvitedUserRecord,
   PaymentRecord,
-} from '@/services/api';
+  deleteAccount,
+} from './api';
 import { useUser } from '@/context/UserContext';
+import { UserData } from '@/types/index';
 import toast from 'react-hot-toast';
 import ProfileSection from './components/ProfileSection';
 import SecuritySection from './components/SecuritySection';
@@ -36,6 +40,7 @@ const Settings: React.FC = () => {
   const [rewards, setRewards] = useState<RewardRecord[]>([]);
   const [invitedUsers, setInvitedUsers] = useState<InvitedUserRecord[]>([]);
   const [paymentHistory, setPaymentHistory] = useState<PaymentRecord[]>([]);
+  const [inviteLink, setInviteLink] = useState<string>('');
   const [openSection, setOpenSection] = useState<string | null>('profile');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [loading, setLoading] = useState<boolean>(true);
@@ -190,7 +195,7 @@ const Settings: React.FC = () => {
                     <div className="p-5 sm:p-6 border-t border-gray-100">
                       {section.id === 'profile' && (
                         <ProfileSection
-                          userData={userData}
+                          userData={userData as any}
                           refreshUserData={refreshUserData}
                           loading={loading}
                           setLoading={setLoading}
@@ -204,8 +209,8 @@ const Settings: React.FC = () => {
                       )}
                       {section.id === 'notifications' && (
                         <NotificationsSection
-                          userData={userData}
-                          setUserData={setUserData}
+                          userData={userData as any}
+                          setUserData={setUserData as any}
                           loading={loading}
                           setLoading={setLoading}
                         />
@@ -220,7 +225,7 @@ const Settings: React.FC = () => {
 
         <PaymentHistorySection
           paymentHistory={paymentHistory}
-          userData={userData}
+          userData={userData as any}
           loading={loading}
         />
 

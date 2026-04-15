@@ -234,14 +234,14 @@ const Dashboard: React.FC = () => {
 
   if (dataLoading) {
       return (
-          <div className="min-h-screen flex items-center justify-center bg-slate-50">
+          <div className="flex w-full items-center justify-center bg-slate-50 py-12">
              <LoadingSpinner />
           </div>
       );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 sm:p-6 pt-2">
+    <div className="w-full bg-slate-50 p-4 sm:p-6 pt-2">
       <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-10 gap-6">
         <div className="lg:col-span-7 space-y-6">
           <div className="space-y-4">            <CouponsBar />

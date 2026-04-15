@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { CreditCard, FileText, ChevronDown } from 'lucide-react';
-import { PaymentRecord } from '@/services/api';
+import { PaymentRecord } from '../api';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import toast from 'react-hot-toast';

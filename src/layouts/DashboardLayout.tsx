@@ -175,20 +175,21 @@ const DashboardLayout = () => {
   }
 
   return (
-    // CAMBIO 1: min-h-screen para permitir que el layout crezca y flex-col
-    <div className="flex flex-col min-h-screen bg-gray-50">
+    // Contenedor principal con flex para distribuir espacios
+    <div className="flex flex-col h-screen bg-gray-50">
       {/* Sidebar para DESKTOP */}
       <aside className="hidden md:block fixed top-0 left-0 h-screen z-50">
         <SidebarNav isOpen={isSidebarOpen} onToggle={() => setIsSidebarOpen(false)} />
       </aside>
 
-      {/* CAMBIO 2: Contenedor principal.
-           - No más h-screen.
-           - pt-16 para compensar la altura del header fijo.
+      {/* CAMBIO 2: Contenedor principal con estructura de flex.
+           - pt-16 para compensar la altura del header fijo (móvil).
+           - md:pt-4 para menos padding en desktop.
            - md:ml-16 para el espacio del sidebar en desktop.
            - flex-1 para que ocupe el espacio restante.
+           - overflow-hidden para evitar scroll anidado.
       */}
-      <div className="flex-1 flex flex-col md:ml-16 pt-16">
+      <div className="flex-1 flex flex-col md:ml-16 pt-16 md:pt-4 overflow-hidden">
         {/* Header */}
         <header className="fixed top-0 right-0 z-40 flex items-center justify-end h-16 w-full md:w-[calc(100%-4rem)] bg-white/80 backdrop-blur-sm border-b border-gray-100/50 safe-top px-4">
           <div className="flex items-center gap-2">
@@ -350,12 +351,10 @@ const DashboardLayout = () => {
         </header>
 
         {/* CAMBIO 3: Contenido principal.
-             - No más mt-16 (manejado por pt-16 en el div padre).
-             - No más overflow-y-auto (el scroll lo maneja el body).
-             - pb-24 (móvil) y pb-6 (desktop) se mantienen para dar espacio
-               a la barra de navegación inferior fija y al contenido.
+             - overflow-y-auto para permitir scroll del contenido.
+             - pb-24 (móvil) y pb-6 (desktop) para espacio a la barra de navegación inferior.
         */}
-        <main className="flex-1 pb-24 md:pb-6 px-4 md:px-6">
+        <main className="flex-1 overflow-y-auto pb-24 md:pb-6 px-4 md:px-6">
           {/* Este div interno puede mantener sus márgenes si son necesarios para el diseño del contenido */}
           <div className="max-w-7xl mx-auto mb-20 md:mb-0">
             <Outlet />

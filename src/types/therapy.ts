@@ -4,10 +4,10 @@
 export interface Member {
     id: string | number; // ID del usuario (puede ser string UUID o number int)
     nombre: string;
-    es_lider: boolean;
     rol?: string | null; // Rol específico para terapia familiar (ej. 'Padre', 'Hijo'), puede ser null si no aplica
   }
   
+
   // Interfaz principal para una Terapia
   export interface Therapy {
     id: number; // ID numérico de la terapia
@@ -17,7 +17,6 @@ export interface Member {
     fecha_creacion: string; // Fecha en formato ISO string (YYYY-MM-DDTHH:mm:ss.sssZ)
     miembros_count: number; // Cantidad actual de miembros
     limite_miembros: number; // Límite máximo de miembros
-    es_lider: boolean; // Indica si el *usuario actual del contexto* es el líder de esta terapia específica
     miembros: Member[]; // Array de todos los miembros en esta terapia
     // Puedes añadir más campos si tu API los devuelve (ej. psicologo_asignado, proxima_sesion, etc.)
   }

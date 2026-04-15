@@ -356,7 +356,7 @@ const AyudaPage = () => {
 
     // --- Renderizado ---
     return (
-        <div className="min-h-screen bg-gradient-to-br from-rose-50 via-pink-50 to-blue-50 p-4 sm:p-6">
+        <div className="w-full bg-gradient-to-br from-rose-50 via-pink-50 to-blue-50 p-4 sm:p-6">
             <MotivationalPopup />
 
             <div className="max-w-5xl mx-auto"> {/* Ajustado max-width */}

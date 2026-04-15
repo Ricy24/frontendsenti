@@ -22,7 +22,6 @@ const PostCard: React.FC<PostCardProps> = ({ post, type, isOwnProfile, onSharePo
   const createdAt = post.created_at;
   const likes = 'likes' in post ? post.likes : 0;
   const commentsCount = userPost?.comments_count ?? 0;
-  const groupName = post.group_name;
   const authorName = isSaved
     ? savedPost?.author_username
     : userPost?.type === 'shared'
@@ -66,11 +65,6 @@ const PostCard: React.FC<PostCardProps> = ({ post, type, isOwnProfile, onSharePo
             {!isSaved && (
               <span className="flex items-center gap-1">
                 <MessageSquare className="w-3.5 h-3.5" /> {commentsCount}
-              </span>
-            )}
-            {groupName && (
-              <span className="flex items-center gap-1 truncate">
-                <Users className="w-3.5 h-3.5" /> {groupName}
               </span>
             )}
             <span>{new Date(createdAt).toLocaleDateString('es-ES', { year: '2-digit', month: '2-digit', day: '2-digit' })}</span>

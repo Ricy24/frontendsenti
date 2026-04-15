@@ -482,7 +482,7 @@ const PsychologistRegister = () => {
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   type="submit"
-                  disabled={true} // Botón habilitado temporalmente
+                  disabled={false} // Botón habilitado temporalmente
                   className="w-full mt-8 py-3 px-4 bg-gradient-to-r from-pink-500 to-rose-500 text-white rounded-lg text-base font-semibold flex items-center justify-center gap-2 shadow hover:shadow-md transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-pink-400"
                 >
                   {loading && <Loader2 className="w-5 h-5 animate-spin" />}

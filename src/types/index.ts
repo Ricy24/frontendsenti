@@ -128,11 +128,9 @@ export interface Therapy {
   fecha_creacion: string;
   miembros_count: number;
   limite_miembros: number;
-  es_lider: boolean;
   miembros: {
     id: number;
     nombre: string;
-    es_lider: boolean;
   }[];
   chat_habilitado?: boolean; // Opcional, para compatibilidad con fetchTherapies
 }

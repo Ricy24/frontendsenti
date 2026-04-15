@@ -1,15 +1,15 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
-  submitInitialAssessment, // Asegúrate que estas funciones existan en api.ts y usen 'api'
-  createTherapy,
+  submitInitialAssessment,
   joinTherapy,
   generateInvitation,
-  getPsychologistAvailability, // Asegúrate que estas funciones existan en api.ts y usen 'api'
-  scheduleFreeSession, // Asegúrate que estas funciones existan en api.ts y usen 'api'
-  selectPlant, // <-- Importa la nueva función
-  // Importa otros tipos o funciones de api.ts si son necesarios
+  getPsychologistAvailability,
+  scheduleFreeSession,
+  // selectPlant se importa desde el archivo local api.ts
 } from '../../services/api';
+import { createTherapy } from '../../pages/Setup/api/therapy';
+import { selectPlant } from './api'; // Importa selectPlant desde el archivo local
 import toast from 'react-hot-toast';
 import { X, ArrowRight, ArrowLeft, Check, Plus, Users, RefreshCw, Sparkles, Calendar } from 'lucide-react';
 import { useState, useEffect } from 'react';
@@ -66,6 +66,7 @@ const SetupPage = () => {
   const [selectedRole, setSelectedRole] = useState('');
   const [joinRole, setJoinRole] = useState('');
   const [selectedPlantType, setSelectedPlantType] = useState('');
+  const [plantName, setPlantName] = useState('');
   const navigate = useNavigate();
 
   const familyRoles = [
@@ -900,7 +901,11 @@ const SetupPage = () => {
             >
                {/* Botón Cerrar (opcional) */}
                <button
-                 onClick={() => setShowPlantSelection(false)} // O volver a config terapia
+                 onClick={() => {
+                    setShowPlantSelection(false); // O volver a config terapia
+                    setPlantName(''); // Limpiar el nombre al cerrar
+                    setSelectedPlantType(''); // Limpiar la selección de planta
+                  }}
                  className="absolute top-3 right-3 p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full transition-colors"
                >
                  <X className="w-5 h-5" />
@@ -914,6 +919,21 @@ const SetupPage = () => {
                 Selecciona el diseño que representará vuestro crecimiento {tipoTerapia === 'familiar' ? 'familiar' : tipoTerapia === 'pareja' ? 'en pareja' : 'personal'}.
               </p>
 
+              {/* Input para nombre personalizado de la planta */}
+              <div className="mb-4">
+                <label htmlFor="plant-name" className="block text-sm font-medium text-gray-700 mb-1">Nombre personalizado (opcional)</label>
+                <input
+                  id="plant-name"
+                  type="text"
+                  value={plantName}
+                  onChange={(e) => setPlantName(e.target.value)}
+                  placeholder={`Nombra tu ${tipoTerapia === 'familiar' ? 'árbol' : 'planta'}`}
+                  maxLength={30}
+                  className="w-full p-2.5 sm:p-3 rounded-lg border border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-300 outline-none bg-white transition-all text-sm sm:text-base"
+                />
+                <p className="text-xs text-gray-500 mt-1">{plantName.length}/30 caracteres</p>
+              </div>
+              
               {/* Grid de Selección */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
                  {/* Mapear sobre las plantas/árboles del tipo de terapia actual */}
@@ -964,11 +984,12 @@ const SetupPage = () => {
                   try {
                     setLoading(true);
                     // --- USA LA FUNCIÓN DEL SERVICIO API ---
-                    await selectPlant(terapiaId, selectedPlantType);
+                    await selectPlant(terapiaId, selectedPlantType, plantName || undefined);
                     // --- FIN DE LA LLAMADA API ---
 
                     toast.success(`${tipoTerapia === 'familiar' ? 'Árbol' : 'Planta'} seleccionado con éxito!`);
                     setShowPlantSelection(false); // Ocultar modal de selección
+                    setPlantName(''); // Limpiar el nombre después de seleccionar
 
                     // Decidir el siguiente paso:
                     // Si NO es un miembro que se unió (es el creador), mostrar agenda

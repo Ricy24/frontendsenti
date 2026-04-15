@@ -82,30 +82,6 @@ const ProfileContent: React.FC<ProfileContentProps> = ({
     }
   };
 
-  const handleShareUserPost = async (postId: number) => {
-    try {
-      const { share_url } = await sharePost(postId);
-      await navigator.clipboard.writeText(share_url);
-      toast.success('Enlace del post copiado al portapapeles');
-    } catch (error: any) {
-      console.error('Error compartiendo post:', error);
-      toast.error(error.message || 'Error al compartir el post');
-    }
-  };
-
-  const handleUnsavePost = async (postId: number) => {
-    try {
-      await unsavePost(postId);
-      setProfile((prev) =>
-        prev ? { ...prev, saved_posts: prev.saved_posts?.filter((post) => post.id !== postId) } : prev
-      );
-      toast.success('Publicación eliminada de guardados');
-    } catch (error: any) {
-      console.error('Error desguardando post:', error);
-      toast.error(error.message || 'Error al desguardar la publicación');
-    }
-  };
-
   const handleTogglePublicLikes = async () => {
     if (!profile || !isOwnProfile) return;
     const originalValue = !!profile.public_likes;
@@ -120,22 +96,9 @@ const ProfileContent: React.FC<ProfileContentProps> = ({
     }
   };
 
-  const genderLabels: { [key: string]: string } = {
-    male: 'Masculino',
-    female: 'Femenino',
-    other: 'Otro',
-    prefer_not_to_say: 'Prefiero no decirlo',
-  };
   const avatarUrl =
     profile.profile_pic_url ||
     `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.nombre || 'U')}&background=e0f2fe&color=0284c7&size=128&bold=true&rounded=true`;
-
-  const createdPosts = profile.user_posts?.filter((post) => post.type === 'created' || !post.type) || [];
-  const sharedPosts = profile.user_posts?.filter((post) => post.type === 'shared') || [];
-  const likedPosts = (isOwnProfile || profile.public_likes)
-    ? profile.user_posts?.filter((post) => post.type === 'liked') || []
-    : [];
-  const savedPostsList = profile.saved_posts || [];
 
   return (
     <motion.div
@@ -163,19 +126,6 @@ const ProfileContent: React.FC<ProfileContentProps> = ({
                 })
               : 'Fecha desconocida'}
           </p>
-          {profile.gender && profile.gender !== 'prefer_not_to_say' && (
-            <p>Género: {genderLabels[profile.gender] || 'No especificado'}</p>
-          )}
-          {profile.birthdate && (
-            <p>
-              Nacimiento:{' '}
-              {new Date(profile.birthdate).toLocaleDateString('es-ES', {
-                day: 'numeric',
-                month: 'numeric',
-                year: 'numeric',
-              })}
-            </p>
-          )}
         </div>
       </div>
 
@@ -199,46 +149,9 @@ const ProfileContent: React.FC<ProfileContentProps> = ({
                     <h4 className="text-base sm:text-lg font-semibold text-gray-800 capitalize">
                       Terapia {therapy.tipo || 'Desconocida'}
                     </h4>
-                    {isOwnProfile && therapy.miembros_count !== undefined && (
-                      <p className="text-xs sm:text-sm text-gray-600">
-                        {therapy.miembros_count}/{therapy.limite_miembros} Miembros
-                      </p>
-                    )}
                   </div>
-                  {isOwnProfile && therapy.es_lider && (
-                    <motion.button
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                      onClick={() => handleGenerateInvitation(therapy.id)}
-                      className="px-3 py-1.5 bg-indigo-600 text-white rounded-lg flex items-center gap-1.5 hover:bg-indigo-700 text-xs sm:text-sm transition-colors"
-                    >
-                      <LinkIcon className="w-3.5 h-3.5" /> Invitar
-                    </motion.button>
-                  )}
                 </div>
                 <PlantCard therapy={therapy} plant={plants[therapy.id]} isOwnProfile={isOwnProfile} onCarePlant={handleCarePlant} onCustomizePlant={() => { setShowCustomizePlant(therapy.id); setNewPlantName(plants[therapy.id]?.name || ''); }} />
-                {isOwnProfile && therapy.miembros_nombres && therapy.miembros_nombres.length > 0 && (
-                  <div className="mt-5">
-                    <h5 className="text-base font-semibold text-gray-700 mb-3">Integrantes</h5>
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-2">
-                      {therapy.miembros_nombres.map((nombre) => {
-                        const memberInfo = therapy.shared_moods?.find((m) => m.nombre === nombre);
-                        const moodsForUser = therapy.shared_moods?.filter((m) => m.user_id === memberInfo?.user_id) || [];
-                        return (
-                          <ParticipantCard
-                            key={nombre}
-                            nombre={nombre}
-                            moods={moodsForUser}
-                            participantUserId={memberInfo?.user_id}
-                            isOwnProfile={isOwnProfile}
-                            currentUserId={profile.user_id}
-                            navigate={navigate}
-                          />
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
               </motion.div>
             ))
           ) : (
@@ -249,93 +162,14 @@ const ProfileContent: React.FC<ProfileContentProps> = ({
         </div>
       </div>
 
-      {/* Posts */}
-      <div>
-        {isOwnProfile ? (
-          <>
-            <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-6">Publicaciones Guardadas</h2>
-            {savedPostsList.length > 0 ? (
-              <div className="space-y-3">
-                {savedPostsList.map((post) => (
-                  <PostCard
-                    key={`saved-${post.id}`}
-                    post={post}
-                    type="saved"
-                    isOwnProfile={isOwnProfile}
-                    onSharePost={handleShareUserPost}
-                    onUnsavePost={handleUnsavePost}
-                    profileNombre={profile.nombre}
-                  />
-                ))}
-              </div>
-            ) : (
-              <p className="text-center text-gray-500 py-4">No tienes publicaciones guardadas.</p>
-            )}
-          </>
-        ) : (
-          <>
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-4">
-              <h2 className="text-xl sm:text-2xl font-bold text-gray-900">Actividad Reciente</h2>
-            </div>
-            {createdPosts.length === 0 && sharedPosts.length === 0 && likedPosts.length === 0 ? (
-              <p className="text-center text-gray-500 py-4">Este usuario no tiene actividad pública.</p>
-            ) : (
-              <div className="space-y-6">
-                {createdPosts.length > 0 && (
-                  <div>
-                    <h3 className="text-base font-semibold text-gray-700 mb-3">Publicaciones</h3>
-                    <div className="space-y-3">
-                      {createdPosts.map((post) => (
-                        <PostCard
-                          key={`created-${post.id}`}
-                          post={post}
-                          type="created"
-                          isOwnProfile={isOwnProfile}
-                          onSharePost={handleShareUserPost}
-                          profileNombre={profile.nombre}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {sharedPosts.length > 0 && (
-                  <div>
-                    <h3 className="text-base font-semibold text-gray-700 mb-3">Contenido Compartido</h3>
-                    <div className="space-y-3">
-                      {sharedPosts.map((post) => (
-                        <PostCard
-                          key={`shared-${post.id}`}
-                          post={post}
-                          type="shared"
-                          isOwnProfile={isOwnProfile}
-                          onSharePost={handleShareUserPost}
-                          profileNombre={profile.nombre}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {likedPosts.length > 0 && (
-                  <div>
-                    <h3 className="text-base font-semibold text-gray-700 mb-3">Me Gusta Recientes</h3>
-                    <div className="space-y-3">
-                      {likedPosts.map((post) => (
-                        <PostCard
-                          key={`liked-${post.id}`}
-                          post={post}
-                          type="liked"
-                          isOwnProfile={isOwnProfile}
-                          onSharePost={handleShareUserPost}
-                          profileNombre={profile.nombre}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-          </>
-        )}
+      {/* Activity Section */}
+      <div className="mt-8">
+        <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-6">Actividad</h2>
+        <p className="text-center text-gray-500 py-4">
+          {isOwnProfile
+            ? 'Tu actividad en la plataforma aparecerá aquí.'
+            : 'La actividad de este usuario aparecerá aquí.'}
+        </p>
       </div>
 
       {/* Modal */}

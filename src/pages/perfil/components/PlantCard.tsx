@@ -66,7 +66,7 @@ const PlantCard: React.FC<PlantCardProps> = ({ therapy, plant, isOwnProfile, onC
           >
             <Sparkles className="w-4 h-4" /> Cuidar Planta
           </motion.button>
-          {therapy.es_lider && (
+          {isOwnProfile && (
             <motion.button
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.97 }}

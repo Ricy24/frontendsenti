@@ -242,7 +242,7 @@ const ChatPage: React.FC = () => {
 
   if (chatLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-50 to-indigo-50">
+      <div className="flex w-full items-center justify-center bg-gradient-to-br from-purple-50 to-indigo-50 py-12">
         <div className="text-center">
           <motion.div
             animate={{ rotate: 360 }}
@@ -260,7 +260,7 @@ const ChatPage: React.FC = () => {
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="min-h-screen bg-gradient-to-br from-purple-50 to-indigo-50 py-12 px-4 sm:px-6"
+        className="w-full bg-gradient-to-br from-purple-50 to-indigo-50 py-12 px-4 sm:px-6"
       >
         <div className="max-w-4xl mx-auto bg-white p-8 rounded-2xl shadow-xl">
           <div className="text-center mb-6">
@@ -294,7 +294,7 @@ const ChatPage: React.FC = () => {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5 }}
-      className="min-h-screen bg-gradient-to-br from-purple-50 to-indigo-50 py-4 sm:py-6 px-2 sm:px-4"
+      className="w-full bg-gradient-to-br from-purple-50 to-indigo-50 py-4 sm:py-6 px-2 sm:px-4"
     >
       <div className="max-w-6xl mx-auto h-[calc(100vh-3rem)] flex flex-col bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100">
         {/* Header */}

@@ -7,7 +7,6 @@ import api from '../services/api';
 interface TherapyMember {
   id: number;
   nombre: string;
-  es_lider: boolean;
   is_psychologist: boolean;
   email: string;
 }

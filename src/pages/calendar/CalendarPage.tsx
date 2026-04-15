@@ -532,7 +532,7 @@ const CalendarPage: React.FC = () => {
   if (loading && events.length === 0) {
     // ... (Indicador de carga sin cambios)
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 p-4">
+      <div className="flex w-full items-center justify-center bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 p-4 py-12">
         {/* ... SVG Loader ... */}
         <p className="text-lg font-semibold text-gray-700">Cargando Calendario...</p>
       </div>
@@ -540,7 +540,7 @@ const CalendarPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 p-2 sm:p-4 md:p-6 lg:p-8">
+    <div className="w-full bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 p-2 sm:p-4 md:p-6 lg:p-8">
       <CalendarHeader
         totalSessions={totalSessions} // Usar el memoized total
         canScheduleFreeSession={canScheduleFreeSession}

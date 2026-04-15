@@ -1,7 +1,7 @@
 // frontend/src/pages/settings/components/NotificationsSection.tsx
 import React from 'react';
 import { motion } from 'framer-motion';
-import { updateNotificationPreferences } from '@/services/api';
+import { updateNotificationPreferences } from '../api';
 import toast from 'react-hot-toast';
 
 interface UserProfile {

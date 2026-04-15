@@ -51,7 +51,7 @@ const GeneratedChallengesPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-50 to-gray-100 py-8 px-4 sm:px-6">
+    <div className="w-full bg-gradient-to-b from-gray-50 to-gray-100 py-8 px-4 sm:px-6">
       <div className="max-w-3xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: -20 }}
